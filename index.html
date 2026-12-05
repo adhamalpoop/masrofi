@@ -1744,7 +1744,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-06j';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
+var FE_VER='2026-12-06k';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
 
 // ===== قوائم منسدلة + رصيد الشخص =====
 var CDD=[];
@@ -2841,7 +2841,7 @@ document.addEventListener('click',function(e){
 })();
 
 /* ---------- 2) رجوع الموبايل ---------- */
-var OVST=[],WKNP=false;
+var OVST=[],WKNP=false,WKST=[];
 function ovPush(closeFn){
   OVST.push(closeFn);
   try{history.pushState({ovs:OVST.length},'')}catch(e){}
@@ -2853,6 +2853,7 @@ function backBtnBind(id,closeFn){
 window.addEventListener('popstate',function(e){
   if(OVST.length){var t=OVST.pop();try{if(t)t()}catch(x){};try{HD++}catch(x2){};return}
   var st=e.state;
+  if(WKST.length){var pt=WKST.pop();WKNP=true;try{wkShow(pt||'inv')}catch(x3){}finally{WKNP=false};try{HD++}catch(x4){};return}
   if(st&&st.wkt!==undefined){WKNP=true;try{wkShow(st.prev||'inv')}catch(x3){}finally{WKNP=false};try{HD++}catch(x4){};return}
 });
 (function(){
@@ -2889,7 +2890,7 @@ window.addEventListener('popstate',function(e){
     var prev=(typeof WK!=='undefined'&&WK.tab)?WK.tab:'inv';
     var ch=(prev!==t);
     _wks(t);
-    if(ch&&!WKNP){try{history.pushState({wkt:t,prev:prev},'')}catch(e){}}
+    if(ch&&!WKNP){WKST.push(prev);try{history.pushState({wkt:t,prev:prev},'')}catch(e){}}
   };
 })();
 
@@ -2909,6 +2910,7 @@ function draftSave(){
 }
 function draftBar(){
   var box=gid('draftBar');if(!box)return;
+  if(typeof CUR!=='undefined'&&CUR==='add'){box.classList.add('hide');box.innerHTML='';return}
   var d=draftGet();
   if(!d){box.classList.add('hide');box.innerHTML='';return}
   var t=d.kind==='debt'?'دين':(d.kind==='income'?'دخل':'مصروف');
