@@ -144,7 +144,7 @@ html[dir=ltr] .menu button svg.chv,html[dir=ltr] svg.chv{transform:scaleX(-1)}ht
 #favInfo{margin:6px 0}#favInfo .bd{display:inline-block;margin:2px 4px 2px 0;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
 .bd.pos{background:#def5e8;color:var(--in)}.bd.neg{background:#fde8e6;color:var(--out)}.bd.zero{background:var(--chip);color:var(--muted)}
 
-#wkdov{position:fixed;inset:0;z-index:10001;background:var(--bg);padding:14px 14px 90px;overflow:auto;max-width:760px;margin:0 auto}#wkdov .wkdh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.wkdr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.wkdr:last-child{border-bottom:0}.wkdr span{color:var(--muted)}.wkdr b{text-align:left;word-break:break-word}
+#wkeov{position:fixed;inset:0;z-index:10002;background:var(--bg);padding:14px 14px 90px;overflow:auto;max-width:760px;margin:0 auto}#wkdov{position:fixed;inset:0;z-index:10001;background:var(--bg);padding:14px 14px 90px;overflow:auto;max-width:760px;margin:0 auto}#wkdov .wkdh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.wkdr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.wkdr:last-child{border-bottom:0}.wkdr span{color:var(--muted)}.wkdr b{text-align:left;word-break:break-word}
 #ddov{position:fixed;inset:0;z-index:10000;background:var(--bg);padding:14px;overflow:auto;max-width:760px;margin:0 auto}
 #ddov.hide{display:none}
 #ddov .ddh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
@@ -724,7 +724,7 @@ function applyCats(rows){
 }
 var PROWS=[];
 function load(){
-  return api({action:'all'}).then(function(j){S.data=j.data;PROWS.forEach(function(t){if(!byId(S.data.Transactions,t.id))S.data.Transactions.push(t)});var vl=$('verLine');if(vl)vl.textContent='نسخة الكود المنشورة: '+(j.ver||'قديمة (انشر إصدار جديد)');if(!S.data.Categories)S.data.Categories=[];if(!S.data.Settings)S.data.Settings=[];localStorage.setItem('data',JSON.stringify(S.data));applyCats(S.data.Categories);mergeUsed();render()}).catch(function(e){msg(String(e));render()});
+  return api({action:'all'}).then(function(j){S.data=j.data;PROWS.forEach(function(t){if(!byId(S.data.Transactions,t.id))S.data.Transactions.push(t)});var vl=$('verLine');if(vl)vl.textContent='نسخة الكود المنشورة: '+(j.ver||'قديمة (انشر إصدار جديد)');if(!S.data.Categories)S.data.Categories=[];if(!S.data.Settings)S.data.Settings=[];localStorage.setItem('data',JSON.stringify(S.data));applyCats(S.data.Categories);mergeUsed();render();try{if(typeof wkRows==='function'&&$('wkRows')){wkRows();wkDRefresh()}}catch(e){}}).catch(function(e){msg(String(e));render()});
 }
 function add(table,row,reqId){var b={action:'add',table:table,row:row};if(reqId)b.reqId=reqId;return api(b)}
 function readB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=function(){rej('مش قادر أقرا الملف')};r.readAsDataURL(blob)})}
@@ -1716,7 +1716,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-06e';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
+var FE_VER='2026-12-06f';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
 
 // ===== قوائم منسدلة + رصيد الشخص =====
 var CDD=[];
@@ -2147,7 +2147,7 @@ function wkRows(){
   else if(WK.ltab==='invoices'){var v=wInvs();
     h=v.length?v.slice().reverse().map(function(x){var rem=(Number(x.net)||0)-wCollected(x.code,x.currency);
       var parts=wCols().filter(function(c){return String(c.invoiceCode)===String(x.code)});
-      return '<div class="row tap" data-wkd="inv|'+esc(x.id)+'"><div class="mid">'+esc(x.code)+' · '+esc(x.description||'')+'<small>'+esc(x.date)+' · '+esc(x.platform||'')+' · '+T2('صافي','Net')+' '+wMoney(x.net,x.currency)+' · '+T2('اتحصّل','Collected')+' '+num(wCollected(x.code,x.currency))+wkAttLink(x.file)+(parts.length>1?(' · '+parts.length+' '+T2('دفعات','payments')):'')+'</small>'+wkAttBtn('الفواتير',x.id,x.file)+'</div><div class="wkamt '+(rem>0?'out':'in')+'">'+num(rem)+'<small style="display:block;font-size:11px;opacity:.7">'+T2('متبقي','Remaining')+'</small></div></div>'}).join(''):'<div class="empty">'+T2('مفيش فواتير لسه','No invoices yet')+'</div>';}
+      return '<div class="row tap" data-wkd="inv|'+esc(x.id)+'"><div class="mid">'+esc(x.code)+' · '+esc(x.description||'')+'<small>'+esc(x.date)+' · '+esc(x.platform||'')+' · '+T2('صافي','Net')+' '+wMoney(x.net,x.currency)+' · '+T2('اتحصّل','Collected')+' '+num(wCollected(x.code,x.currency))+wkAttLink(wkInvLinkId(x))+(parts.length>1?(' · '+parts.length+' '+T2('دفعات','payments')):'')+'</small>'+wkAttBtn('الفواتير',x.id,x.file)+'</div><div class="wkamt '+(rem>0?'out':'in')+'">'+num(rem)+'<small style="display:block;font-size:11px;opacity:.7">'+T2('متبقي','Remaining')+'</small></div></div>'}).join(''):'<div class="empty">'+T2('مفيش فواتير لسه','No invoices yet')+'</div>';}
   else{var cs=wCols();
     h=cs.length?cs.slice().reverse().map(function(c){return '<div class="row tap" data-wkd="col|'+esc(c.id)+'"><div class="mid">'+esc(c.code)+' · '+esc(c.invoiceCode||'')+'<small>'+esc(c.date)+' · '+esc(c.method||'')+wkAttLink(c.file)+(c.txnId?' · '+T2('اترحّلت','posted'):'')+'</small>'+wkAttBtn('التحصيلات',c.id,c.file)+'</div><div class="wkamt in">'+wMoney(c.amount,c.currency)+'</div></div>'}).join(''):'<div class="empty">'+T2('مفيش تحصيلات لسه','No collections yet')+'</div>';}
   $('wkRows').innerHTML=h;
@@ -2192,7 +2192,7 @@ function wkiClientNote(){
   if(cl.note)t.push(esc(String(cl.note).slice(0,400)));
   box.innerHTML=t.length?t.join('<br>'):'';
 }
-var WKATT=null,_wkFileEl=null;
+var WKATT=null,_wkFileEl=null,_wkUp='';
 function wkFileUrl(id){return 'https://drive.google.com/file/d/'+encodeURIComponent(String(id))+'/view'}
 function wkAttLink(id){return id?(' · <a href="'+wkFileUrl(id)+'" target="_blank" rel="noopener">'+T2('فتح الإيصال','Open receipt')+'</a>'):''}
 function wkAttBtn(table,id,has){return '<button type="button" class="sec sm" data-wkatt="'+esc(table)+'|'+esc(id)+'">📎 '+(has?T2('استبدال','Replace'):T2('إيصال','Receipt'))+'</button>'}
@@ -2204,33 +2204,85 @@ $('wkiVal').oninput=wkiCalc;$('wkiDisc').oninput=wkiCalc;$('wkiPlat').oninput=wk
 $('wkcInv').onchange=wkcFill;$('wkiClient').onchange=wkiClientNote;
 _wkFileEl=document.createElement('input');_wkFileEl.type='file';_wkFileEl.accept='image/*,application/pdf';_wkFileEl.style.display='none';document.body.appendChild(_wkFileEl);
 _wkFileEl.onchange=function(){var fl=this.files[0];this.value='';if(!fl||!WKATT)return;var at=WKATT;msg(T2('جاري رفع الإيصال','Uploading the receipt'),true);
- prepFile(fl).then(function(o){o.action='upload';return api(o)}).then(function(j){return api({action:'set',table:at.table,id:at.id,fields:{file:j.fileId}})}).then(function(){WKATT=null;msg(T2('اتربط الإيصال ✓','Receipt attached ✓'));return load()}).catch(function(e){msg(String(e))})};
+ prepFile(fl).then(function(o){o.action='upload';return api(o)}).then(function(j){_wkUp=j.fileId;return api({action:'set',table:at.table,id:at.id,fields:{file:j.fileId}})}).then(function(){var rr=(at.table==='الفواتير'?wInvs():wCols()).filter(function(v){return String(v.id)===String(at.id)})[0];if(rr&&_wkUp)rr.file=_wkUp;WKATT=null;msg(T2('اتربط الإيصال ✓','Receipt attached ✓'));wkRows();wkDRefresh();return load().then(function(){wkRows();wkDRefresh()})}).catch(function(e){msg(String(e))})};
 $('wkRows').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('[data-wkatt]'):null;if(!b)return;e.preventDefault();e.stopPropagation();var p=String(b.getAttribute('data-wkatt')).split('|');WKATT={table:p[0],id:p[1]};_wkFileEl.click()});
 
-/* ===== تفاصيل الفاتورة / التحصيل ===== */
+/* ===== تفاصيل الفاتورة / التحصيل + التعديل ===== */
+var WKD=null;
 function wkDV(l,v){if(v===undefined||v===null||v==='')v='—';return '<div class="wkdr"><span>'+l+'</span><b>'+(typeof v==='object'?v.h:esc(String(v)))+'</b></div>'}
-function wkDClose(){var o=$('wkdov');if(o)o.remove()}
-function wkDShow(title,body){wkDClose();var o=document.createElement('div');o.id='wkdov';o.innerHTML='<div class="wkdh"><button type="button" class="sec sm" id="wkdBack">← '+T2('رجوع','Back')+'</button><b>'+esc(title)+'</b></div>'+body;document.body.appendChild(o);$('wkdBack').onclick=wkDClose}
+function wkDClose(){var o=$('wkdov');if(o)o.remove();WKD=null}
+function wkDShow(title,body,kind,id){var old=$('wkdov'),sc=old?old.scrollTop:0;if(old)old.remove();WKD={k:kind,id:id};var o=document.createElement('div');o.id='wkdov';o.innerHTML='<div class="wkdh"><button type="button" class="sec sm" id="wkdBack">← '+T2('رجوع','Back')+'</button><b style="flex:1">'+esc(title)+'</b><button type="button" class="sm" id="wkdEdit">✎ '+T2('تعديل','Edit')+'</button></div>'+body;document.body.appendChild(o);o.scrollTop=sc;$('wkdBack').onclick=wkDClose;$('wkdEdit').onclick=function(){wkEdit(kind,id)}}
+function wkDRefresh(){if(!WKD||!$('wkdov'))return;if(WKD.k==='inv')wkInvDetail(WKD.id);else wkColDetail(WKD.id)}
 function wkClientName(code){var c=wClients().filter(function(x){return String(x.code)===String(code)})[0];return c?c.name+' ('+c.code+')':code}
 function wkFileRow(id){return id?{h:'<a href="'+wkFileUrl(id)+'" target="_blank" rel="noopener">'+esc(T2('فتح الإيصال','Open receipt'))+'</a>'}:T2('مفيش إيصال','No receipt')}
+function wkMtcn(c){var m=/MTCN\s*(\d{6,})/.exec(String(c.note||''));return m?'Western Union '+m[1]:''}
+function wkInvRecs(x){return wCols().filter(function(c){return String(c.invoiceCode)===String(x.code)&&c.file})}
+function wkInvLinkId(x){return x.file||(wkInvRecs(x)[0]||{}).file||''}
+function wkInvStatus(x,col,rem){if(rem<=0&&(Number(x.net)||0)>0)return T2('اتحصّلت بالكامل','Fully collected');if(col>0)return T2('متحصّلة جزئيًا','Partly collected');return T2('مفتوحة','Open')}
 function wkInvDetail(id){
   var x=wInvs().filter(function(v){return String(v.id)===String(id)})[0];if(!x)return;
   var col=wCollected(x.code,x.currency),rem=Math.round(((Number(x.net)||0)-col)*100)/100;
-  var parts=wCols().filter(function(c){return String(c.invoiceCode)===String(x.code)});
-  var SM={open:T2('مفتوحة','Open'),paid:T2('اتحصّلت بالكامل','Fully collected'),collected:T2('اتحصّلت بالكامل','Fully collected'),partial:T2('متحصّلة جزئيًا','Partly collected')};var st=(x.status&&(SM[String(x.status).toLowerCase()]||x.status))||(rem<=0?T2('اتحصّلت بالكامل','Fully collected'):col>0?T2('متحصّلة جزئيًا','Partly collected'):T2('مفتوحة','Open'));
-  var h='<div class="card">'+wkDV(T2('الكود','Code'),x.code)+wkDV(T2('العميل','Client'),wkClientName(x.clientCode||x.client))+wkDV(T2('التاريخ','Date'),String(x.date||'').slice(0,10))+wkDV(T2('البيان','Description'),x.description)+wkDV(T2('المنصة','Platform'),x.platform)+wkDV(T2('القيمة','Value'),wMoney(x.value,x.currency))+wkDV(T2('الخصم','Discount'),wMoney(x.discount||0,x.currency))+wkDV(T2('العملة','Currency'),x.currency||'EGP')+wkDV(T2('النسبة','Rate'),(Number(x.value)>0?num(Math.round((Number(x.commission)||0)/Number(x.value)*10000)/100)+'%':'—'))+wkDV(T2('العمولة','Commission'),wMoney(x.commission||0,x.currency))+wkDV(T2('الصافي','Net'),wMoney(x.net,x.currency))+wkDV(T2('الحالة','Status'),st)+wkDV(T2('ملاحظة','Note'),x.note)+wkDV(T2('الإيصال','Receipt'),wkFileRow(x.file))+'</div>';
-  h+='<div class="card"><label style="margin-top:0">'+T2('التحصيلات المرتبطة','Linked collections')+'</label>'+(parts.length?parts.map(function(c){return '<div class="row tap" data-wkd="col|'+esc(c.id)+'"><div class="mid">'+esc(c.code)+'<small>'+esc(String(c.date||'').slice(0,10))+' · '+esc(c.method||'')+'</small></div><div class="wkamt in">'+wMoney(c.amount,c.currency)+'</div></div>'}).join(''):'<div class="empty">'+T2('مفيش تحصيلات لسه','No collections yet')+'</div>')+wkDV(T2('اتحصّل','Collected'),wMoney(col,x.currency))+wkDV(T2('المتبقي','Remaining'),wMoney(rem<0?0:rem,x.currency))+'</div>';
-  wkDShow(T2('فاتورة','Invoice')+' '+x.code,h);
+  var parts=wCols().filter(function(c){return String(c.invoiceCode)===String(x.code)}),recs=wkInvRecs(x);
+  var h='<div class="card">'+wkDV(T2('الكود','Code'),x.code)+wkDV(T2('العميل','Client'),wkClientName(x.clientCode||x.client))+wkDV(T2('التاريخ','Date'),String(x.date||'').slice(0,10))+wkDV(T2('البيان','Description'),x.description)+wkDV(T2('المنصة','Platform'),x.platform)+wkDV(T2('القيمة','Value'),wMoney(x.value,x.currency))+wkDV(T2('الخصم','Discount'),wMoney(x.discount||0,x.currency))+wkDV(T2('العملة','Currency'),x.currency||'EGP')+wkDV(T2('النسبة','Rate'),(Number(x.value)>0?num(Math.round((Number(x.commission)||0)/Number(x.value)*10000)/100)+'%':'—'))+wkDV(T2('العمولة','Commission'),wMoney(x.commission||0,x.currency))+wkDV(T2('الصافي','Net'),wMoney(x.net,x.currency))+wkDV(T2('الحالة','Status'),wkInvStatus(x,col,rem))+wkDV(T2('ملاحظة','Note'),x.note)+wkDV(T2('إيصال الفاتورة','Invoice receipt'),wkFileRow(x.file))+'</div>';
+  h+='<div class="card"><label style="margin-top:0">'+T2('التحصيلات المرتبطة','Linked collections')+'</label>'+(parts.length?parts.map(function(c){return '<div class="row tap" data-wkd="col|'+esc(c.id)+'"><div class="mid">'+esc(c.code)+'<small>'+esc(String(c.date||'').slice(0,10))+' · '+esc(c.method||'')+(c.file?' · 📎':'')+'</small></div><div class="wkamt in">'+wMoney(c.amount,c.currency)+'</div></div>'}).join(''):'<div class="empty">'+T2('مفيش تحصيلات لسه','No collections yet')+'</div>')+wkDV(T2('اتحصّل','Collected'),wMoney(col,x.currency))+wkDV(T2('المتبقي','Remaining'),wMoney(rem<0?0:rem,x.currency))+'</div>';
+  if(recs.length)h+='<div class="card"><label style="margin-top:0">'+T2('إيصالات التحصيلات','Collection receipts')+'</label>'+recs.map(function(c){return '<div class="wkdr"><span>'+esc(c.code)+' · '+esc(wkMtcn(c)||c.method||'')+'</span><b><a href="'+wkFileUrl(c.file)+'" target="_blank" rel="noopener">'+esc(T2('فتح الإيصال','Open receipt'))+'</a></b></div>'}).join('')+'</div>';
+  wkDShow(T2('فاتورة','Invoice')+' '+x.code,h,'inv',x.id);
 }
 function wkColDetail(id){
   var c=wCols().filter(function(v){return String(v.id)===String(id)})[0];if(!c)return;
   var v=wInvByCode(c.invoiceCode),w=(S.data.Wallets||[]).filter(function(q){return String(q.id)===String(c.wallet)})[0];
   var h='<div class="card">'+wkDV(T2('الكود','Code'),c.code)+wkDV(T2('التاريخ','Date'),String(c.date||'').slice(0,10))+wkDV(T2('المبلغ','Amount'),wMoney(c.amount,c.currency||(v&&v.currency)))+wkDV(T2('المحفظة','Wallet'),w?w.name:c.wallet)+wkDV(T2('الطريقة','Method'),c.method)+wkDV(T2('المرجع','Reference'),c.ref)+wkDV(T2('ملاحظة','Note'),c.note)+wkDV(T2('اترحّلت','Posted'),c.txnId?T2('اترحّلت','Posted'):'—')+wkDV(T2('الإيصال','Receipt'),wkFileRow(c.file))+'</div>';
-  if(v){var rem=Math.round(((Number(v.net)||0)-wCollected(v.code,v.currency))*100)/100;h+='<div class="card"><label style="margin-top:0">'+T2('الفاتورة','Invoice')+'</label><div class="row tap" data-wkd="inv|'+esc(v.id)+'"><div class="mid">'+esc(v.code)+' · '+esc(v.description||'')+'<small>'+esc(wkClientName(v.clientCode||v.client))+' · '+T2('صافي','Net')+' '+wMoney(v.net,v.currency)+'</small></div><div class="wkamt '+(rem>0?'out':'in')+'">'+num(rem<0?0:rem)+'<small style="display:block;font-size:11px;opacity:.7">'+T2('متبقي','Remaining')+'</small></div></div></div>'}
+  if(v){var rem=Math.round(((Number(v.net)||0)-wCollected(v.code,v.currency))*100)/100;h+='<div class="card"><label style="margin-top:0">'+T2('الفاتورة','Invoice')+'</label><div class="row tap" data-wkd="inv|'+esc(v.id)+'"><div class="mid">'+esc(v.code)+' · '+esc(v.description||'')+'<small>'+esc(wkClientName(v.clientCode||v.client))+' · '+T2('صافي','Net')+' '+wMoney(v.net,v.currency)+'</small></div><div class="wkamt '+(rem>0?'out':'in')+'">'+num(rem<0?0:rem)+'<small style="display:block;font-size:11px;opacity:.7">'+T2('متبقي','Remaining')+'</small></div></div>'+wkDV(T2('إيصال الفاتورة','Invoice receipt'),wkFileRow(v.file))+'</div>'}
   else h+='<div class="card">'+wkDV(T2('الفاتورة','Invoice'),c.invoiceCode)+'</div>';
-  wkDShow(T2('تحصيل','Collection')+' '+c.code,h);
+  wkDShow(T2('تحصيل','Collection')+' '+c.code,h,'col',c.id);
 }
-document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;if(t.closest('a,button,input,select'))return;var r=t.closest('[data-wkd]');if(!r)return;var p=String(r.getAttribute('data-wkd')).split('|');if(p[0]==='inv')wkInvDetail(p[1]);else if(p[0]==='col')wkColDetail(p[1])});
+function wkEF(l,inner){return '<label>'+l+'</label>'+inner}
+function wkEdit(kind,id){
+  var isI=kind==='inv',r=(isI?wInvs():wCols()).filter(function(v){return String(v.id)===String(id)})[0];if(!r)return;
+  var locked=!isI&&!!r.txnId,h='';
+  if(isI){
+    h=wkEF(T2('العميل','Client'),'<select id="wkeCl">'+wClients().map(function(c){return '<option value="'+esc(c.code)+'"'+(String(c.code)===String(r.clientCode)?' selected':'')+'>'+esc(c.name)+' ('+esc(c.code)+')</option>'}).join('')+'</select>')+
+     wkEF(T2('التاريخ','Date'),'<input id="wkeDate" type="date" value="'+esc(String(r.date||'').slice(0,10))+'">')+
+     wkEF(T2('البيان','Description'),'<input id="wkeDesc" value="'+esc(r.description||'')+'">')+
+     wkEF(T2('المنصة','Platform'),'<input id="wkePlat" list="wkPlats" value="'+esc(r.platform||'')+'">')+
+     wkEF(T2('القيمة','Value'),'<input id="wkeVal" type="number" step="any" value="'+esc(r.value)+'">')+
+     wkEF(T2('الخصم','Discount'),'<input id="wkeDisc" type="number" step="any" value="'+esc(r.discount||0)+'">')+
+     wkEF(T2('العملة','Currency'),'<select id="wkeCur"><option'+(r.currency!=='USD'?' selected':'')+'>EGP</option><option'+(r.currency==='USD'?' selected':'')+'>USD</option></select>')+
+     wkEF(T2('ملاحظة','Note'),'<textarea id="wkeNote" rows="3">'+esc(r.note||'')+'</textarea>')+'<div id="wkeCalc" class="note"></div>';
+  }else{
+    h=(locked?'<div class="note">'+T2('التحصيل ده اترحّل للمعاملات، فالتاريخ والمبلغ مقفولين. عدّلهم من المعاملات.','This collection was posted to Transactions, so date and amount are locked. Edit them in Transactions.')+'</div>':'')+
+     wkEF(T2('التاريخ','Date'),'<input id="wkeDate" type="date" value="'+esc(String(r.date||'').slice(0,10))+'"'+(locked?' disabled':'')+'>')+
+     wkEF(T2('المبلغ','Amount'),'<input id="wkeAmt" type="number" step="any" value="'+esc(r.amount)+'"'+(locked?' disabled':'')+'>')+
+     wkEF(T2('الطريقة','Method'),'<input id="wkeMeth" value="'+esc(r.method||'')+'">')+
+     wkEF(T2('المرجع','Reference'),'<input id="wkeRef" value="'+esc(r.ref||'')+'">')+
+     wkEF(T2('ملاحظة','Note'),'<textarea id="wkeNote" rows="3">'+esc(r.note||'')+'</textarea>');
+  }
+  var o=document.createElement('div');o.id='wkeov';o.innerHTML='<div class="wkdh"><button type="button" class="sec sm" id="wkeCancel">← '+T2('إلغاء','Cancel')+'</button><b style="flex:1">'+T2('تعديل','Edit')+' '+esc(r.code)+'</b></div><div class="card">'+h+'<button type="button" id="wkeSave" style="margin-top:14px">'+T2('حفظ التعديل','Save changes')+'</button></div>';
+  document.body.appendChild(o);
+  function calc(){if(!isI)return;var v=Number($('wkeVal').value)||0,d=Number($('wkeDisc').value)||0,p=$('wkePlat').value.trim(),dt=$('wkeDate').value,rt=wRateOf(p,dt),c=Math.round(v*rt)/100;$('wkeCalc').innerHTML=T2('النسبة','Rate')+': '+num(rt)+'% · '+T2('العمولة','Commission')+': '+num(c)+' · '+T2('الصافي','Net')+': '+num(Math.round((v-d-c)*100)/100)}
+  if(isI){['wkeVal','wkeDisc','wkePlat','wkeDate'].forEach(function(k){$(k).oninput=calc;$(k).onchange=calc});calc()}
+  $('wkeCancel').onclick=function(){o.remove()};
+  $('wkeSave').onclick=function(){
+    var f={},tbl=isI?'الفواتير':'التحصيلات';
+    if(isI){
+      var v=Number($('wkeVal').value),d=Number($('wkeDisc').value)||0;
+      if(!(v>0)){msg(T2('اكتب القيمة','Type the value'));return}
+      f={clientCode:$('wkeCl').value,date:$('wkeDate').value,description:$('wkeDesc').value.trim(),platform:$('wkePlat').value.trim(),value:v,discount:d,currency:$('wkeCur').value,note:$('wkeNote').value.trim()};
+      if(v!==Number(r.value)||d!==Number(r.discount||0)||f.platform!==String(r.platform||'')||f.date!==String(r.date||'').slice(0,10)){var rt=wRateOf(f.platform,f.date),cm=Math.round(v*rt)/100;f.commission=cm;f.net=Math.round((v-d-cm)*100)/100}
+    }else{
+      f={method:$('wkeMeth').value.trim(),ref:$('wkeRef').value.trim(),note:$('wkeNote').value.trim()};
+      if(!locked){var a=Number($('wkeAmt').value);if(!(a>0)){msg(T2('اكتب المبلغ','Type the amount'));return}f.date=$('wkeDate').value;f.amount=a}
+    }
+    wkBusy('wkeSave',true,T2('جاري الحفظ','Saving'));
+    api({action:'set',table:tbl,id:r.id,fields:f}).then(function(){
+      for(var k in f)r[k]=f[k];
+      try{localStorage.setItem('data',JSON.stringify(S.data))}catch(e){}
+      o.remove();wkRows();wkDRefresh();msg(T2('اتحفظ التعديل ✓','Saved ✓'));
+      return load().then(function(){wkRows();wkDRefresh()})
+    }).catch(function(e){wkBusy('wkeSave',false);wkErr(e)});
+  };
+}
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;if(t.closest('a,button,input,select,textarea'))return;var r=t.closest('[data-wkd]');if(!r)return;var p=String(r.getAttribute('data-wkd')).split('|');if(p[0]==='inv')wkInvDetail(p[1]);else if(p[0]==='col')wkColDetail(p[1])});
 $('wknSave').onclick=function(){
   var n=$('wknName').value.trim();
   if(!n){msg(T2('اكتب الاسم','Type the name'));return}
