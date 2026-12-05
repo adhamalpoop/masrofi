@@ -231,6 +231,33 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
 #obBar .obm b{white-space:normal}
 .wksum{font-size:13px;line-height:1.8;margin:6px 0;opacity:.85}
 #wkRows .wkamt{text-align:left;font-weight:700;white-space:nowrap}
+#invov{position:fixed;inset:0;z-index:10050;background:#e8eeec;overflow:auto;padding:10px;direction:rtl;font-family:inherit}
+#invov .ivbar{display:flex;gap:8px;justify-content:space-between;max-width:794px;margin:0 auto 6px}
+#invov .ivhint{max-width:794px;margin:0 auto 8px;font-size:12px;color:#456}
+#invov .ivpage{background:#fff;color:#111;max-width:794px;margin:0 auto;padding:22px 20px;border-radius:6px;box-shadow:0 1px 6px #0002;box-sizing:border-box;line-height:1.6}
+#invov .ivtop{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:3px solid #0f766e;padding-bottom:12px;margin-bottom:14px}
+#invov .ivh1{font-size:28px;font-weight:800;color:#0f766e}
+#invov .ivsub{font-size:13px;color:#333}
+#invov .ivme{font-size:13px;text-align:left;direction:rtl}
+#invov .ivme b{font-size:15px;display:block}
+#invov small{display:block;color:#666;font-size:11px;margin-bottom:2px}
+#invov .ivto,#invov .ivdesc{border:1px solid #d5dedb;border-radius:6px;padding:10px 12px;margin-bottom:10px}
+#invov .ivto b{font-size:16px}
+#invov .ivt{width:100%;border-collapse:collapse;margin-top:14px}
+#invov .ivt td{padding:9px 10px;border-bottom:1px solid #e3e9e7;font-size:14px}
+#invov .ivt td.n{text-align:left;font-weight:600;direction:ltr}
+#invov .ivt tr.b td{font-weight:700}
+#invov .ivt tr.tot td{background:#0f766e;color:#fff;font-size:16px;font-weight:800;border:0}
+#invov .ivft{margin-top:18px;text-align:center;font-size:12px;color:#555}
+@media print{
+ @page{size:A4;margin:12mm}
+ body.ivprinting>*:not(#invov){display:none!important}
+ body.ivprinting{background:#fff!important}
+ #invov{position:static!important;inset:auto;overflow:visible;background:#fff;padding:0}
+ #invov .ivbar,#invov .ivhint{display:none!important}
+ #invov .ivpage{box-shadow:none;max-width:none;padding:0;border-radius:0}
+ #invov .ivt tr.tot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -1717,7 +1744,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-06g';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
+var FE_VER='2026-12-06h';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
 
 // ===== قوائم منسدلة + رصيد الشخص =====
 var CDD=[];
@@ -2213,6 +2240,27 @@ $('wkRows').addEventListener('click',function(e){var b=e.target.closest?e.target
 var WKD=null;
 function wkDV(l,v){if(v===undefined||v===null||v==='')v='—';return '<div class="wkdr"><span>'+l+'</span><b>'+(typeof v==='object'?v.h:esc(String(v)))+'</b></div>'}
 function wkDClose(){var o=$('wkdov');if(o)o.remove();WKD=null}
+var WK_ME={name:'Adham Mahmoud',nameAr:'أدهم محمود',title:'محلل بيانات متقدم',titleEn:'Advanced Data Analyst',email:'adham.mahmoud.eg@gmail.com',phone:'+201099821432',site:'adhammahmoud.portfolial.com',country:'مصر'};
+function wkInvPrint(id){
+  var x=wInvs().filter(function(v){return String(v.id)===String(id)})[0];if(!x)return;
+  var cl=wClients().filter(function(c){return String(c.code)===String(x.clientCode||x.client)})[0]||{};
+  var cur=x.currency||'EGP',val=Number(x.value)||0,dis=Number(x.discount)||0,net=Number(x.net)||0;
+  var paid=wCollected(x.code,cur),rem=Math.round((net-paid)*100)/100;if(rem<0)rem=0;
+  var old=$('invov');if(old)old.remove();
+  var ltr=function(s){return '<span dir="ltr">'+esc(s)+'</span>'};
+  var row=function(a,b,cls){return '<tr class="'+(cls||'')+'"><td>'+a+'</td><td class="n">'+b+'</td></tr>'};
+  var h='<div class="ivbar"><button type="button" class="sec sm" id="ivBack">← رجوع</button><button type="button" class="sm" id="ivPrint">🖨️ طباعة / حفظ PDF</button></div>'+
+  '<div class="ivhint">اضغط "طباعة / حفظ PDF" وبعدها اختار "حفظ كـ PDF" (أو من المشاركة ← طباعة).</div>'+
+  '<div class="ivpage"><div class="ivtop"><div><div class="ivh1">فاتورة</div><div class="ivsub">رقم: '+ltr(x.code)+'</div><div class="ivsub">تاريخ الإصدار: '+ltr(String(x.date||'').slice(0,10))+'</div></div>'+
+  '<div class="ivme"><b>'+esc(WK_ME.nameAr)+' · '+ltr(WK_ME.name)+'</b><div>'+esc(WK_ME.title)+' · '+ltr(WK_ME.titleEn)+'</div><div>'+ltr(WK_ME.phone)+'</div><div>'+ltr(WK_ME.email)+'</div><div>'+ltr(WK_ME.site)+'</div><div>'+esc(WK_ME.country)+'</div></div></div>'+
+  '<div class="ivto"><small>فاتورة إلى</small><b>'+esc(cl.name||x.clientCode||'—')+'</b>'+(cl.entity?'<div>'+esc(cl.entity)+'</div>':'')+'</div>'+
+  '<div class="ivdesc"><small>تفاصيل المشروع</small><div>'+esc(x.description||'—')+'</div></div>'+
+  '<table class="ivt">'+row('القيمة',wMoney(val,cur))+(dis>0?row('الخصم','− '+wMoney(dis,cur)):'')+row('الإجمالي بعد الخصم',wMoney(net,cur),'b')+row('المسدد',wMoney(paid,cur))+row('المتبقي',wMoney(rem,cur))+row('إجمالي المستحق',wMoney(rem,cur),'tot')+'</table>'+
+  '<div class="ivft">'+(rem<=0?'تم السداد بالكامل. شكرًا لتعاملكم.':'شكرًا لتعاملكم.')+'</div></div>';
+  var o=document.createElement('div');o.id='invov';o.innerHTML=h;document.body.appendChild(o);document.body.classList.add('ivprinting');
+  $('ivBack').onclick=wkInvPrintClose;$('ivPrint').onclick=function(){window.print()};
+}
+function wkInvPrintClose(){var o=$('invov');if(o)o.remove();document.body.classList.remove('ivprinting')}
 function wkDShow(title,body,kind,id){var old=$('wkdov'),sc=old?old.scrollTop:0;if(old)old.remove();WKD={k:kind,id:id};var o=document.createElement('div');o.id='wkdov';o.innerHTML='<div class="wkdh"><button type="button" class="sec sm" id="wkdBack">← '+T2('رجوع','Back')+'</button><b style="flex:1">'+esc(title)+'</b><button type="button" class="sm" id="wkdEdit">✎ '+T2('تعديل','Edit')+'</button></div>'+body;document.body.appendChild(o);o.scrollTop=sc;$('wkdBack').onclick=wkDClose;$('wkdEdit').onclick=function(){wkEdit(kind,id)}}
 function wkDRefresh(){if(!WKD||!$('wkdov'))return;if(WKD.k==='inv')wkInvDetail(WKD.id);else wkColDetail(WKD.id)}
 function wkClientName(code){var c=wClients().filter(function(x){return String(x.code)===String(code)})[0];return c?c.name+' ('+c.code+')':code}
@@ -2225,10 +2273,11 @@ function wkInvDetail(id){
   var x=wInvs().filter(function(v){return String(v.id)===String(id)})[0];if(!x)return;
   var col=wCollected(x.code,x.currency),rem=Math.round(((Number(x.net)||0)-col)*100)/100;
   var parts=wCols().filter(function(c){return String(c.invoiceCode)===String(x.code)}),recs=wkInvRecs(x);
-  var h='<div class="card">'+wkDV(T2('الكود','Code'),x.code)+wkDV(T2('العميل','Client'),wkClientName(x.clientCode||x.client))+wkDV(T2('التاريخ','Date'),String(x.date||'').slice(0,10))+wkDV(T2('البيان','Description'),x.description)+wkDV(T2('المنصة','Platform'),x.platform)+wkDV(T2('القيمة','Value'),wMoney(x.value,x.currency))+wkDV(T2('الخصم','Discount'),wMoney(x.discount||0,x.currency))+wkDV(T2('العملة','Currency'),x.currency||'EGP')+wkDV(T2('النسبة','Rate'),(Number(x.value)>0?num(Math.round((Number(x.commission)||0)/Number(x.value)*10000)/100)+'%':'—'))+wkDV(T2('العمولة','Commission'),wMoney(x.commission||0,x.currency))+wkDV(T2('الصافي','Net'),wMoney(x.net,x.currency))+wkDV(T2('الحالة','Status'),wkInvStatus(x,col,rem))+wkDV(T2('ملاحظة','Note'),x.note)+wkDV(T2('إيصال الفاتورة','Invoice receipt'),wkFileRow(x.file))+'</div>';
+  var h='<div class="card"><button type="button" id="wkInvExp" style="width:100%">📄 تصدير الفاتورة</button></div><div class="card">'+wkDV(T2('الكود','Code'),x.code)+wkDV(T2('العميل','Client'),wkClientName(x.clientCode||x.client))+wkDV(T2('التاريخ','Date'),String(x.date||'').slice(0,10))+wkDV(T2('البيان','Description'),x.description)+wkDV(T2('المنصة','Platform'),x.platform)+wkDV(T2('القيمة','Value'),wMoney(x.value,x.currency))+wkDV(T2('الخصم','Discount'),wMoney(x.discount||0,x.currency))+wkDV(T2('العملة','Currency'),x.currency||'EGP')+wkDV(T2('النسبة','Rate'),(Number(x.value)>0?num(Math.round((Number(x.commission)||0)/Number(x.value)*10000)/100)+'%':'—'))+wkDV(T2('العمولة','Commission'),wMoney(x.commission||0,x.currency))+wkDV(T2('الصافي','Net'),wMoney(x.net,x.currency))+wkDV(T2('الحالة','Status'),wkInvStatus(x,col,rem))+wkDV(T2('ملاحظة','Note'),x.note)+wkDV(T2('إيصال الفاتورة','Invoice receipt'),wkFileRow(x.file))+'</div>';
   h+='<div class="card"><label style="margin-top:0">'+T2('التحصيلات المرتبطة','Linked collections')+'</label>'+(parts.length?parts.map(function(c){return '<div class="row tap" data-wkd="col|'+esc(c.id)+'"><div class="mid">'+esc(c.code)+'<small>'+esc(String(c.date||'').slice(0,10))+' · '+esc(c.method||'')+(c.file?' · 📎':'')+'</small></div><div class="wkamt in">'+wMoney(c.amount,c.currency)+'</div></div>'}).join(''):'<div class="empty">'+T2('مفيش تحصيلات لسه','No collections yet')+'</div>')+wkDV(T2('اتحصّل','Collected'),wMoney(col,x.currency))+wkDV(T2('المتبقي','Remaining'),wMoney(rem<0?0:rem,x.currency))+'</div>';
   if(recs.length)h+='<div class="card"><label style="margin-top:0">'+T2('إيصالات التحصيلات','Collection receipts')+'</label>'+recs.map(function(c){return '<div class="wkdr"><span>'+esc(c.code)+' · '+esc(wkMtcn(c)||c.method||'')+'</span><b><a href="'+wkFileUrl(c.file)+'" target="_blank" rel="noopener">'+esc(T2('فتح الإيصال','Open receipt'))+'</a></b></div>'}).join('')+'</div>';
   wkDShow(T2('فاتورة','Invoice')+' '+x.code,h,'inv',x.id);
+  if($('wkInvExp'))$('wkInvExp').onclick=function(){wkInvPrint(x.id)};
 }
 function wkColDetail(id){
   var c=wCols().filter(function(v){return String(v.id)===String(id)})[0];if(!c)return;
