@@ -1097,7 +1097,7 @@ function render(){
 
   $('wallets').innerHTML=S.data.Wallets.length?S.data.Wallets.map(function(w){var v=bal[w.id];
     return '<div class="row tapx"'+dka('wal',w.id)+'><div class="mid"><b>'+ic(wIc(w),'sm')+' '+esc(w.name)+'</b><small>'+esc(ptype(w))+' | '+cc_(w)+'</small></div><div class="amt '+(v<0?'out-c':'')+'">'+num(v)+'</div><div style="display:flex;gap:6px;width:100%"><button class="sm sec" data-setb="'+esc(w.id)+'">الرصيد</button><button class="sm sec" data-renw="'+esc(w.id)+'">تعديل</button><button class="sm del" data-delw="'+esc(w.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">اضف محفظة الأول</div>';
-  var tr=S.data.Transfers.slice().sort(bySort);
+  var tr=S.data.Transfers.filter(function(x){return !x._pend}).sort(bySort);
   $('transfers').innerHTML=tr.length?tr.slice(0,100).map(function(t){
     return '<div class="row tap" data-trid="'+esc(t.id)+'"><div class="ic tr">'+ic('transfer')+'</div><div class="mid"><b>'+esc(wname(t.from))+' ← '+esc(wname(t.to))+'</b><small>'+esc(t.date)+' '+esc(t.time)+' | '+esc(t.reason)+'</small></div><div class="amt">'+num(t.amount)+' <small>'+wcur(t.from)+'</small>'+(wcur(t.from)!==wcur(t.to)&&t.toAmount>0?'<br><small>← '+num(t.toAmount)+' '+wcur(t.to)+'</small>':'')+'</div><button class="sm del" data-delt="'+esc(t.id)+'">حذف</button></div>'}).join(''):'<div class="empty">مفيش تحويلات</div>';
   $('recs').innerHTML=S.data.Recurring.length?S.data.Recurring.map(function(r){
@@ -1299,13 +1299,53 @@ $('addWallet').onclick=function(){
   var n=$('wname').value.trim();if(!n){msg('اكتب اسم المحفظة');return}
   done(add('Wallets',{name:n,type:$('wtype').value,currency:$('wcur').value,opening:parseFloat($('wopen').value)||0}),'اتضافت ✓').then(function(){$('wname').value=''});
 };
+var TRBUSY=false,TRLAST={sig:'',t:0};
+function trBtn(on){var b=$('addTransfer');if(!b)return;b.disabled=!!on;b.textContent=on?T2('جاري التنفيذ...','Running...'):T2('تنفيذ التحويل','Make the transfer')}
+function trClose(){var d=$('addTransfer');while(d&&d.tagName!=='DETAILS')d=d.parentElement;if(d)d.removeAttribute('open')}
+function trDup(f,t,a,reason){var now=Date.now();return (S.data.Transfers||[]).filter(function(x){
+  if(x.from!==f||x.to!==t||Number(x.amount)!==Number(a)||String(x.reason||'')!==String(reason))return false;
+  var ts=Date.parse(String(x.created||'').replace(' ','T'));
+  return !isNaN(ts)&&(now-ts<180000);
+})[0]}
 $('addTransfer').onclick=function(){
+  if(TRBUSY){msg(T2('التحويل شغال، استنى لحظة','Transfer in progress, wait a moment'),true);return}
   var a=parseFloat($('tamount').value),f=$('tfrom').value,t=$('tto').value;
   if(!f||!t||f===t){msg('اختار محفظتين مختلفتين');return}
   if(!(a>0)){msg(T2('اكتب المبلغ','Type the amount'));return}
   var a2=0;if(wcur(f)!==wcur(t)){a2=parseFloat($('tamount2').value);if(!(a2>0)){msg('اكتب المبلغ اللي هيوصل بعملة المحفظة التانية');return}}
-  if(!$('treason').value.trim()){msg('اكتب السبب');return}
-  done(add('Transfers',{date:$('tdate').value,time:$('ttime').value,from:f,to:t,amount:a,toAmount:a2,reason:$('treason').value.trim()}),'اتحول ✓').then(function(){$('tamount').value='';$('tamount2').value='';$('treason').value='';$('ttime').value=nowTime()});
+  var reason=$('treason').value.trim();if(!reason){msg('اكتب السبب');return}
+  var sig=[f,t,a,reason,$('tdate').value,$('ttime').value].join('|');
+  if(TRLAST.sig===sig&&Date.now()-TRLAST.t<8000){msg(T2('التحويل ده اتسجل لسه','This transfer was just recorded'),true);return}
+  if(trDup(f,t,a,reason)){msg(T2('في تحويل بنفس البيانات اتسجل حالا، مش هيتكرر','An identical transfer was just recorded, not repeating'),true);return}
+  var row={date:$('tdate').value,time:$('ttime').value,from:f,to:t,amount:a,toAmount:a2,reason:reason};
+  var rid='tr'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  var tmp={id:'tmp-'+rid,date:row.date,time:row.time,from:f,to:t,amount:a,toAmount:a2,reason:reason,created:nowStr_(),_pend:true};
+  TRBUSY=true;trBtn(true);msg(T2('جاري تنفيذ التحويل...','Running the transfer...'),true);
+  S.data.Transfers.push(tmp);render();
+  function trOk(){
+    TRBUSY=false;trBtn(false);TRLAST.sig=sig;TRLAST.t=Date.now();
+    $('tamount').value='';$('tamount2').value='';$('treason').value='';$('ttime').value=nowTime();$('tdate').value=today();
+    try{localStorage.setItem('data',JSON.stringify(S.data))}catch(e){}
+    render();trClose();
+    var b=balances();
+    msg(T2('اتحول ✓  ','Transferred ✓  ')+num(a)+' '+wcur(f)+' → '+num(a2>0?a2:a)+' '+wcur(t)+' | '+wname(f)+': '+num(b[f])+' | '+wname(t)+': '+num(b[t]));
+    load();
+  }
+  function trDrop(){var i=S.data.Transfers.indexOf(tmp);if(i>=0)S.data.Transfers.splice(i,1)}
+  add('Transfers',row,rid).then(function(j){
+    trDrop();
+    var real={id:(j&&j.id)?j.id:('tr'+rid),date:row.date,time:row.time,from:f,to:t,amount:a,toAmount:a2,reason:reason,created:nowStr_()};
+    if(!byId(S.data.Transfers,real.id))S.data.Transfers.push(real);
+    trOk();
+  }).catch(function(e){
+    trDrop();render();
+    msg(T2('مش متأكد إن التحويل اتسجل، بتحقق...','Not sure the transfer saved, checking...'),true);
+    load().then(function(){
+      if(trDup(f,t,a,reason)){trOk();return}
+      TRBUSY=false;trBtn(false);
+      msg(T2('التحويل ما اتسجلش: ','Transfer not saved: ')+String(e)+T2(' - دوس تنفيذ تاني',' - press again'),true);
+    });
+  });
 };
 $('addRec').onclick=function(){
   var a=parseFloat($('ramount').value),d=parseInt($('rday').value,10),n=$('rname').value.trim();
@@ -1744,7 +1784,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-06k';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
+var FE_VER='2026-12-07a';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
 
 // ===== قوائم منسدلة + رصيد الشخص =====
 var CDD=[];
