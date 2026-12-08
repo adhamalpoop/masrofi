@@ -479,7 +479,24 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
     <button data-go="debt"><i data-ic="users"></i><span>الديون</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="cats"><i data-ic="grid"></i><span>إدارة التصنيفات</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="trash"><i data-ic="trash"></i><span>سلة المهملات</span><i data-ic="chev" data-cls="chv"></i></button>
+    <button data-go="sg"><i data-ic="note"></i><span>السجل (يوميات وأحداث)</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="set"><i data-ic="sliders"></i><span>الإعدادات</span><i data-ic="chev" data-cls="chv"></i></button>
+  </div>
+</section>
+<section class="page" id="p-sg">
+  <div class="card">
+    <h3 style="margin-top:0">سجل الأحداث</h3>
+    <div class="two"><div><label>التاريخ</label><input id="sgDate" type="date"></div><div><label>الوقت</label><input id="sgTime" type="time"></div></div>
+    <label>عنوان قصير</label><input id="sgTitle" placeholder="مثلا: فطار الفريق" autocomplete="off">
+    <label>الكلام كامل</label><textarea id="sgBody" rows="5" placeholder="اكتب اللي حصل بالتفصيل..."></textarea>
+    <label>الناس (اختياري)</label><input id="sgPeople" placeholder="مثلا: نشوى، مصطفى، دعاء" autocomplete="off">
+    <label>تاجات (اختياري)</label><input id="sgTags" placeholder="مثلا: فطار، فريق" autocomplete="off">
+    <button type="button" id="sgSave">حفظ في السجل</button>
+    <button type="button" class="sec" id="sgCancel" style="margin-top:8px;width:100%">إلغاء التعديل</button>
+  </div>
+  <div class="card">
+    <label style="margin-top:0">بحث في السجل</label><input id="sgSearch" placeholder="ابحث في العنوان أو الكلام أو الناس" autocomplete="off">
+    <div id="sgList"></div>
   </div>
 </section>
 
@@ -698,8 +715,8 @@ var TYPES={expense:'مصروف',income:'دخل',lent:'سلفت',borrowed:'است
 var PLUS={income:1,borrowed:1,repay_in:1};
 var DEF_EXP='أكل وشرب\n- مطاعم\n- بقالة\nمواصلات\n- أجرة\n- بنزين\nفواتير\nأقساط\nمشتريات\nصحة\nترفيه\nأخرى';
 var DEF_INC='مرتب\nعمل حر\nهدايا\nأخرى';
-var TITLES={work:'فريلانس',cats:'إدارة التصنيفات',home:'مصروفي',add:'إضافة عملية',dash:'لوحة التحليل',list:'المعاملات',report:'التقارير',more:'المزيد',debt:'الديون',fav:'المفضلين',trash:'سلة المهملات',drill:'العمليات',wal:'المحافظ والتحويلات',rec:'العمليات الثابتة',set:'الإعدادات'};
-var SUB_OF_MORE={work:1,report:1,trash:1,fav:1,debt:1,wal:1,rec:1,set:1,cats:1};
+var TITLES={sg:'السجل',work:'فريلانس',cats:'إدارة التصنيفات',home:'مصروفي',add:'إضافة عملية',dash:'لوحة التحليل',list:'المعاملات',report:'التقارير',more:'المزيد',debt:'الديون',fav:'المفضلين',trash:'سلة المهملات',drill:'العمليات',wal:'المحافظ والتحويلات',rec:'العمليات الثابتة',set:'الإعدادات'};
+var SUB_OF_MORE={work:1,report:1,trash:1,fav:1,debt:1,wal:1,rec:1,set:1,cats:1,sg:1};
 var EMPTY={Transactions:[],Wallets:[],Transfers:[],Recurring:[],Categories:[],Settings:[]};
 var $=function(i){return document.getElementById(i)};
 function parseCats(text){var t=[];String(text||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;if(l.charAt(0)==='-'){var s=l.replace(/^-+\s*/,'');if(s&&t.length)t[t.length-1].subs.push(s)}else t.push({name:l,subs:[]})});return t}
@@ -1216,7 +1233,7 @@ function go(p,nopush){
   $('title').textContent=(EN&&p==='work')?'Freelance':(TITLES[p]||'مصروفي');
   $('backBtn').classList.toggle('hide',p==='home');
   if(p==='add')addOpen();dtSync();editUi();
-  window.scrollTo(0,0);render();if(p==='cats')renderCM();if(p==='work')wkRender();
+  window.scrollTo(0,0);render();if(p==='cats')renderCM();if(p==='work')wkRender();if(p==='sg')sgRender();
 }
 
 $('date').value=today();$('time').value=nowTime();$('tdate').value=today();$('ttime').value=nowTime();
@@ -1841,7 +1858,75 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-08b';if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
+var FE_VER='2026-12-08c';
+var SGEDIT=null;
+function sgRows(){return ((S.data&&S.data['سجل'])||[]).slice()}
+function sgRender(){
+  var box=$('sgList');if(!box)return;
+  if($('sgDate')&&!$('sgDate').value)$('sgDate').value=today();
+  if($('sgTime')&&!$('sgTime').value)$('sgTime').value=nowTime();
+  var q=($('sgSearch')?$('sgSearch').value.trim():'');
+  var rows=sgRows().filter(function(r){
+    if(!q)return true;
+    var s=String(r.title||'')+' '+String(r.body||'')+' '+String(r.people||'')+' '+String(r.tags||'');
+    return s.indexOf(q)>=0;
+  }).sort(function(a,b){var x=String(a.date||'')+String(a.time||''),y=String(b.date||'')+String(b.time||'');return x<y?1:x>y?-1:0});
+  if(!rows.length){box.innerHTML='<div class="empty">'+(q?'مفيش نتيجة':'لسه مفيش أحداث في السجل')+'</div>';return}
+  var h='',last='';
+  rows.forEach(function(r){
+    var d=String(r.date||'');
+    if(d!==last){h+='<div class="muted" style="margin:12px 0 4px;font-weight:700">'+esc(d)+'</div>';last=d}
+    h+='<div class="card" style="padding:10px;margin-bottom:8px">'+
+       '<div class="muted" style="font-size:12px">'+esc(r.time||'')+'</div>'+
+       '<b>'+esc(r.title||'(بدون عنوان)')+'</b>'+
+       '<div style="white-space:pre-wrap;margin:6px 0">'+esc(r.body||'')+'</div>'+
+       (r.people?'<div class="muted" style="font-size:12px">الناس: '+esc(r.people)+'</div>':'')+
+       (r.tags?'<div class="muted" style="font-size:12px">'+esc(r.tags)+'</div>':'')+
+       '<div class="two" style="margin-top:8px"><button type="button" class="sm sec" data-sgedit="'+esc(r.id)+'">تعديل</button>'+
+       '<button type="button" class="sm del" data-sgdel="'+esc(r.id)+'">حذف</button></div></div>';
+  });
+  box.innerHTML=h;
+}
+function sgClear(){SGEDIT=null;
+  if(!$('sgTitle'))return;
+  $('sgTitle').value='';$('sgBody').value='';$('sgPeople').value='';$('sgTags').value='';
+  $('sgDate').value=today();$('sgTime').value=nowTime();
+  $('sgSave').textContent='حفظ في السجل';
+}
+function sgSave(){
+  var t=$('sgTitle').value.trim(),b=$('sgBody').value.trim();
+  if(!t){msg('اكتب عنوان قصير');return}
+  if(!b){msg('اكتب الكلام كامل');return}
+  var row={date:$('sgDate').value||today(),time:$('sgTime').value||nowTime(),title:t,body:b,people:$('sgPeople').value.trim(),tags:$('sgTags').value.trim()};
+  var p;
+  if(SGEDIT){p=api({action:'set',table:'سجل',id:SGEDIT,fields:row}).then(function(){SGEDIT=null;sgClear()})}
+  else p=add('سجل',row,'sg'+Date.now());
+  done(p,'اتحفظ في السجل').then(function(){sgRender()});
+}
+if($('sgSave')){
+  $('sgSave').onclick=sgSave;
+  $('sgCancel').onclick=function(){sgClear()};
+  $('sgSearch').oninput=function(){sgRender()};
+  document.addEventListener('click',function(e){
+    var el=e.target,ed=el&&el.closest?el.closest('[data-sgedit]'):null,dl=el&&el.closest?el.closest('[data-sgdel]'):null;
+    if(ed){
+      var id=ed.getAttribute('data-sgedit'),r=sgRows().filter(function(x){return x.id===id})[0];
+      if(!r)return;
+      SGEDIT=r.id;
+      $('sgDate').value=r.date||today();$('sgTime').value=r.time||nowTime();
+      $('sgTitle').value=r.title||'';$('sgBody').value=r.body||'';
+      $('sgPeople').value=r.people||'';$('sgTags').value=r.tags||'';
+      $('sgSave').textContent='حفظ التعديل';
+      window.scrollTo(0,0);
+      return;
+    }
+    if(dl){
+      if(!confirm('تحذف الحدث ده نهائي؟ مش هتقدر ترجعه.'))return;
+      done(api({action:'delete',table:'سجل',id:dl.getAttribute('data-sgdel')}),'اتحذف من السجل').then(function(){sgRender()});
+    }
+  });
+}
+if($('feVer'))$('feVer').textContent='نسخة الواجهة: '+FE_VER;
 
 // ===== قوائم منسدلة + رصيد الشخص =====
 var CDD=[];
