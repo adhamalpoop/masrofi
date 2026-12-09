@@ -479,9 +479,18 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
     <button data-go="debt"><i data-ic="users"></i><span>الديون</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="cats"><i data-ic="grid"></i><span>إدارة التصنيفات</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="trash"><i data-ic="trash"></i><span>سلة المهملات</span><i data-ic="chev" data-cls="chv"></i></button>
+    <button data-go="fund"><i data-ic="wallet"></i><span>صندوق عمارة 1122 (كل الدفعات)</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="sg"><i data-ic="note"></i><span>السجل (يوميات وأحداث)</span><i data-ic="chev" data-cls="chv"></i></button>
     <button data-go="set"><i data-ic="sliders"></i><span>الإعدادات</span><i data-ic="chev" data-cls="chv"></i></button>
   </div>
+</section>
+<section class="page" id="p-fund">
+  <div class="card" id="fundBox"></div>
+  <div class="card">
+    <h3 style="margin-top:0">كل دفعات الصندوق</h3>
+    <div id="fundList"></div>
+  </div>
+  <button type="button" class="sec" id="fundReload" style="width:100%;margin-top:8px">تحديث البيانات</button>
 </section>
 <section class="page" id="p-sg">
   <div class="card">
@@ -715,8 +724,8 @@ var TYPES={expense:'مصروف',income:'دخل',lent:'سلفت',borrowed:'است
 var PLUS={income:1,borrowed:1,repay_in:1};
 var DEF_EXP='أكل وشرب\n- مطاعم\n- بقالة\nمواصلات\n- أجرة\n- بنزين\nفواتير\nأقساط\nمشتريات\nصحة\nترفيه\nأخرى';
 var DEF_INC='مرتب\nعمل حر\nهدايا\nأخرى';
-var TITLES={sg:'السجل',work:'فريلانس',cats:'إدارة التصنيفات',home:'مصروفي',add:'إضافة عملية',dash:'لوحة التحليل',list:'المعاملات',report:'التقارير',more:'المزيد',debt:'الديون',fav:'المفضلين',trash:'سلة المهملات',drill:'العمليات',wal:'المحافظ والتحويلات',rec:'العمليات الثابتة',set:'الإعدادات'};
-var SUB_OF_MORE={work:1,report:1,trash:1,fav:1,debt:1,wal:1,rec:1,set:1,cats:1,sg:1};
+var TITLES={fund:'صندوق عمارة 1122',sg:'السجل',work:'فريلانس',cats:'إدارة التصنيفات',home:'مصروفي',add:'إضافة عملية',dash:'لوحة التحليل',list:'المعاملات',report:'التقارير',more:'المزيد',debt:'الديون',fav:'المفضلين',trash:'سلة المهملات',drill:'العمليات',wal:'المحافظ والتحويلات',rec:'العمليات الثابتة',set:'الإعدادات'};
+var SUB_OF_MORE={fund:1,work:1,report:1,trash:1,fav:1,debt:1,wal:1,rec:1,set:1,cats:1,sg:1};
 var EMPTY={Transactions:[],Wallets:[],Transfers:[],Recurring:[],Categories:[],Settings:[]};
 var $=function(i){return document.getElementById(i)};
 function parseCats(text){var t=[];String(text||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;if(l.charAt(0)==='-'){var s=l.replace(/^-+\s*/,'');if(s&&t.length)t[t.length-1].subs.push(s)}else t.push({name:l,subs:[]})});return t}
@@ -1233,7 +1242,7 @@ function go(p,nopush){
   $('title').textContent=(EN&&p==='work')?'Freelance':(TITLES[p]||'مصروفي');
   $('backBtn').classList.toggle('hide',p==='home');
   if(p==='add')addOpen();dtSync();editUi();
-  window.scrollTo(0,0);render();if(p==='cats')renderCM();if(p==='work')wkRender();if(p==='sg')sgRender();
+  window.scrollTo(0,0);render();if(p==='cats')renderCM();if(p==='work')wkRender();if(p==='sg')sgRender();if(p==='fund')fundRender();
 }
 
 $('date').value=today();$('time').value=nowTime();$('tdate').value=today();$('ttime').value=nowTime();
@@ -1858,8 +1867,70 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-08d';
+var FE_VER='2026-12-08e';
 var SGEDIT=null;
+var FUNDTAB='صندوق عمارة 1122';
+var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
+var AR_MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fundRows(){return ((S.data&&S.data[FUNDTAB])||[]).slice()}
+function fundN(v){var n=parseFloat(v);return isNaN(n)?0:n}
+function fundML(d){var m=/^(\d{4})-(\d{2})/.exec(String(d||''));if(!m)return String(d||'بدون تاريخ');return AR_MON[parseInt(m[2],10)-1]+' '+m[1]}
+function fundLine(a,b,c){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed #e6e6e6"><div><div>'+a+'</div>'+(c?'<div class="muted" style="font-size:12px;margin-top:2px">'+c+'</div>':'')+'</div><div style="font-weight:800;white-space:nowrap">'+b+'</div></div>'}
+function fundFoot(m,t){return '<div style="text-align:left;font-weight:800;font-size:13px;margin:2px 0 8px">إجمالي '+esc(m)+': '+num(t)+' ج</div>'}
+function fundRender(){
+  var box=$('fundBox');if(!box)return;
+  var b=balances();
+  var W=(S.data.Wallets||[]).filter(function(w){return w.id===FUNDWAL})[0];
+  var cur=W?b[W.id]:0;
+  var open=W?fundN(W.opening):0;
+  var wname=W?W.name:FUNDTAB;
+  var ins=((S.data.Transfers||[]).filter(function(t){return t.to===FUNDWAL})).slice().sort(function(x,y){return String(x.date||'')<String(y.date||'')?1:-1});
+  var outs=((S.data.Transfers||[]).filter(function(t){return t.from===FUNDWAL})).slice();
+  var txs=((S.data.Transactions||[]).filter(function(r){return r.wallet===FUNDWAL})).slice();
+  var h='';
+  h+='<h3 style="margin-top:0">'+esc(wname)+'</h3>';
+  h+='<div style="font-size:30px;font-weight:800;line-height:1.2">'+num(cur)+' <span style="font-size:16px">'+(W?esc(cc_(W)):'EGP')+'</span></div>';
+  h+='<div class="muted" style="margin:2px 0 14px">ده رصيد المحفظة في التطبيق دلوقتي</div>';
+  h+='<div style="font-weight:800;margin-bottom:4px">إزاي الرصيد ده اتكوّن</div>';
+  h+=fundLine('رصيد افتتاحي للمحفظة','<span style="color:#0a7">'+num(open)+'</span>','اتسجل يوم 7 ديسمبر من عُدّتك إنت');
+  ins.forEach(function(t){
+    var from=byId(S.data.Wallets||[],t.from);
+    var amt=fundN(t.toAmount>0?t.toAmount:t.amount);
+    h+=fundLine('تحويل داخل من '+esc(from?from.name:'—'),'<span style="color:#0a7">+'+num(amt)+'</span>',esc(String(t.date||''))+(t.reason?' — '+esc(String(t.reason).slice(0,300)):''));
+  });
+  outs.forEach(function(t){
+    var to=byId(S.data.Wallets||[],t.to);
+    h+=fundLine('تحويل خارج إلى '+esc(to?to.name:'—'),'<span style="color:#c33">-'+num(fundN(t.amount))+'</span>',esc(String(t.date||'')));
+  });
+  txs.forEach(function(r){
+    h+=fundLine(esc(String(r.note||r.category||'عملية على المحفظة')),num(fundN(r.amount))+' ج',esc(String(r.date||'')));
+  });
+  h+='<div style="margin-top:14px;padding:11px;border-radius:12px;background:rgba(255,193,7,.16)">';
+  h+='<b>حكاية الـ100 ج</b>';
+  h+='<div style="margin-top:6px;line-height:1.9">إنت قلت يوم 9 ديسمبر 8:16 م إن معاك من العمارة <b>2,000 ج</b>.<br>رصيد المحفظة هنا <b>'+num(cur)+' ج</b>.<br>الفرق <b>'+num(2000-cur)+' ج</b> ولسه مش معروف سببه، ومش هخترع سبب. لو الـ100 دي دفعة من حد مش مسجلة، أو فلوس كانت معاك قبل كده، قولّي وأنا أسجلها في نفس اللحظة.</div>';
+  h+='</div>';
+  h+='<div class="muted" style="font-size:12px;margin-top:10px;line-height:1.8">خد بالك: دفعات السجل مش متسجلة كعمليات على المحفظة. المحفظة فيها الرصيد الافتتاحي + التحويلات بس.</div>';
+  box.innerHTML=h;
+  var L=$('fundList');if(!L)return;
+  var rows=fundRows().sort(function(a,b){var x=String(a.date||''),y=String(b.date||'');return x<y?1:x>y?-1:0});
+  if(!rows.length){L.innerHTML='<div class="empty">مفيش دفعات مسجلة في '+esc(FUNDTAB)+'</div>';return}
+  var h2='',lastM='',mtot=0,gtot=0;
+  rows.forEach(function(r){
+    var m=fundML(r.date),amt=fundN(r.amount);
+    if(m!==lastM){if(lastM)h2+=fundFoot(lastM,mtot);lastM=m;mtot=0;h2+='<div style="margin:14px 0 6px;font-weight:800">'+esc(m)+'</div>'}
+    mtot+=amt;gtot+=amt;
+    var wn=byId(S.data.Wallets||[],r.wallet);
+    h2+='<div style="padding:10px;border-radius:12px;background:#f6f6f6;margin-bottom:8px">';
+    h2+='<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.person||'(بدون اسم)')+'</b><b>'+num(amt)+' ج</b></div>';
+    h2+='<div class="muted" style="font-size:12px;margin-top:4px">'+esc(String(r.date||''))+' • '+(wn?esc(wn.name):'بدون محفظة')+'</div>';
+    h2+=(r.note?'<div style="white-space:pre-wrap;margin-top:6px">'+esc(r.note)+'</div>':'<div class="muted" style="font-size:12px;margin-top:6px">مفيش ملاحظة</div>');
+    h2+='</div>';
+  });
+  if(lastM)h2+=fundFoot(lastM,mtot);
+  h2+='<div style="margin-top:12px;display:flex;justify-content:space-between;font-weight:800"><span>إجمالي كل الدفعات ('+rows.length+' دفعة)</span><span>'+num(gtot)+' ج</span></div>';
+  L.innerHTML=h2;
+}
+if($('fundReload'))$('fundReload').onclick=function(){var r=load();if(r&&r.then)r.then(function(){fundRender()});setTimeout(fundRender,1800)};
 function sgRows(){return ((S.data&&S.data['سجل'])||[]).slice()}
 function sgRender(){
   var box=$('sgList');if(!box)return;
