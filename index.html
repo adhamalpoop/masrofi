@@ -1867,7 +1867,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-08e';
+var FE_VER='2026-12-08f';
 var SGEDIT=null;
 var FUNDTAB='صندوق عمارة 1122';
 var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
@@ -1875,7 +1875,7 @@ var AR_MON=['يناير','فبراير','مارس','أبريل','مايو','يو
 function fundRows(){return ((S.data&&S.data[FUNDTAB])||[]).slice()}
 function fundN(v){var n=parseFloat(v);return isNaN(n)?0:n}
 function fundML(d){var m=/^(\d{4})-(\d{2})/.exec(String(d||''));if(!m)return String(d||'بدون تاريخ');return AR_MON[parseInt(m[2],10)-1]+' '+m[1]}
-function fundLine(a,b,c){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed #e6e6e6"><div><div>'+a+'</div>'+(c?'<div class="muted" style="font-size:12px;margin-top:2px">'+c+'</div>':'')+'</div><div style="font-weight:800;white-space:nowrap">'+b+'</div></div>'}
+function fundLine(a,b,c){return '<div style="padding:8px 0;border-bottom:1px dashed #e6e6e6"><div style="display:flex;justify-content:space-between;gap:8px"><div>'+a+'</div><div style="font-weight:800;white-space:nowrap">'+b+'</div></div>'+(c?'<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.75;white-space:pre-wrap">'+c+'</div>':'')+'</div>'}
 function fundFoot(m,t){return '<div style="text-align:left;font-weight:800;font-size:13px;margin:2px 0 8px">إجمالي '+esc(m)+': '+num(t)+' ج</div>'}
 function fundRender(){
   var box=$('fundBox');if(!box)return;
