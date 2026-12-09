@@ -1867,7 +1867,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-08f';
+var FE_VER='2026-12-08h';
 var SGEDIT=null;
 var FUNDTAB='صندوق عمارة 1122';
 var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
@@ -1877,59 +1877,231 @@ function fundN(v){var n=parseFloat(v);return isNaN(n)?0:n}
 function fundML(d){var m=/^(\d{4})-(\d{2})/.exec(String(d||''));if(!m)return String(d||'بدون تاريخ');return AR_MON[parseInt(m[2],10)-1]+' '+m[1]}
 function fundLine(a,b,c){return '<div style="padding:8px 0;border-bottom:1px dashed #e6e6e6"><div style="display:flex;justify-content:space-between;gap:8px"><div>'+a+'</div><div style="font-weight:800;white-space:nowrap">'+b+'</div></div>'+(c?'<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.75;white-space:pre-wrap">'+c+'</div>':'')+'</div>'}
 function fundFoot(m,t){return '<div style="text-align:left;font-weight:800;font-size:13px;margin:2px 0 8px">إجمالي '+esc(m)+': '+num(t)+' ج</div>'}
-function fundRender(){
-  var box=$('fundBox');if(!box)return;
+var FST={apt:'',mon:'',typ:'',q:'',srt:'',open:{},built:0};
+var FUND_DUE=50;
+function fundV(r){return /REC-\d+/.test(String(r.note||''))}
+function fundRec(r){var m=/REC-(\d+)/.exec(String(r.note||''));return m?'REC-'+m[1]:''}
+function fundApt(r){var s=String(r.person||''),n=String(r.note||''),m=/شقة\s*(\d+)/.exec(s)||/شقة\s*(\d+)/.exec(n);return m?('شقة '+m[1]):''}
+function fundName(r){var s=String(r.person||'').trim();return s||fundApt(r)||'بدون اسم'}
+function fundKind(r){return r.type==='expense'?'expense':(fundV(r)?'voucher':'payment')}
+function fundKindLab(k){return k==='expense'?'مصروف':k==='voucher'?'سند قبض':'دفعة'}
+function fundMonth(r){
+  var n=String(r.note||''),i=-1,k;
+  for(k=0;k<AR_MON.length;k++){if(n.indexOf('اشتراك '+AR_MON[k])>=0){i=k;break}}
+  if(i<0)return String(r.date||'').slice(0,7);
+  var tail=n.slice(n.indexOf('اشتراك '+AR_MON[i]));
+  var y=(/(\d{4})/.exec(tail)||[String(r.date||'').slice(0,4)])[0];
+  return y+'-'+('0'+(i+1)).slice(-2);
+}
+function fundMLab(ym){var p=String(ym).split('-');var i=parseInt(p[1],10);return (AR_MON[i-1]||ym)+' '+(p[0]||'')}
+function fundExpLab(r){
+  var n=String(r.note||'').replace(/^نور\s*-\s*/,'');
+  n=n.split(' بمبلغ ')[0].split('،')[0];
+  var i=n.indexOf(' في ');if(i>12)n=n.slice(0,i);
+  return n.length>46?n.slice(0,46)+'…':n;
+}
+function fundAll(){return ((S.data&&S.data.Transactions)||[]).filter(function(r){return r.wallet===FUNDWAL}).map(function(r){var k=fundKind(r);return {r:r,apt:fundApt(r),mon:fundMonth(r),kind:k,amt:fundN(r.amount),name:(k==='expense'?fundExpLab(r):fundName(r)),rec:fundRec(r)}})}
+function fundSums(list){var o={n:list.length,pay:0,exp:0,vou:0};list.forEach(function(x){if(x.kind==='expense')o.exp+=x.amt;else if(x.kind==='voucher')o.vou+=x.amt;else o.pay+=x.amt});o.net=o.pay+o.vou-o.exp;return o}
+function fundPick(){
+  var q=String(FST.q||'').trim().toLowerCase();
+  return fundAll().filter(function(x){
+    if(FST.apt&&x.apt!==FST.apt)return false;
+    if(FST.mon&&x.mon!==FST.mon)return false;
+    if(FST.typ&&x.kind!==FST.typ)return false;
+    if(q){var hay=(x.name+' '+x.apt+' '+(x.rec||'')+' '+String(x.r.note||'')).toLowerCase();if(hay.indexOf(q)<0)return false}
+    return true;
+  }).sort(function(a,b){
+    var s=FST.srt,d1=String(a.r.date||''),d2=String(b.r.date||'');
+    if(s==='d2')return d1<d2?-1:d1>d2?1:0;
+    if(s==='a1')return b.amt-a.amt||(d1<d2?1:-1);
+    if(s==='a2')return a.amt-b.amt||(d1<d2?1:-1);
+    return d1<d2?1:d1>d2?-1:0;
+  });
+}
+function fundCss(){
+  var st=document.getElementById('fundCss');if(!st){st=document.createElement('style');st.id='fundCss';document.head.appendChild(st)}
+  st.textContent='#p-fund select,#p-fund input[type=search]{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;width:100%;box-sizing:border-box;appearance:none}#p-fund select option{background:var(--card);color:var(--text)}#p-fund .fchip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:var(--chip);border:1px solid var(--line);color:var(--text)}#p-fund .fbtn{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-weight:700}#p-fund .fnote{white-space:pre-wrap;line-height:1.95;font-size:12.5px;color:var(--text)}#p-fund .fmore{width:auto;display:inline-block;padding:4px 12px;font-size:11.5px;border-radius:999px}#p-fund .fcard{background:var(--chip);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}';
+  }
+function fundChip(txt,kind){
+  var bg='rgba(62,207,134,.18)',bd='rgba(62,207,134,.45)';
+  if(kind==='expense'){bg='rgba(255,122,112,.18)';bd='rgba(255,122,112,.5)'}
+  if(kind==='voucher'){bg='rgba(255,193,7,.2)';bd='rgba(255,193,7,.6)'}
+  if(kind==='flat'){bg='var(--chip)';bd='var(--line)'}
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:'+bg+';border:1px solid '+bd+';color:var(--text)">'+esc(txt)+'</span>';
+}
+function fundTile(lab,val,col){
+  return '<div style="flex:1 1 44%;min-width:120px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:9px 10px"><div class="muted" style="font-size:11px">'+esc(lab)+'</div><div style="font-weight:800;font-size:16px;margin-top:2px'+(col?';color:'+col:'')+'">'+val+'</div></div>';
+}
+function fundSel(id,lab,opts,cur){
+  var h='<select id="'+id+'"><option value="">'+esc(lab)+'</option>';
+  opts.forEach(function(o){h+='<option value="'+esc(o.v)+'"'+(String(cur)===String(o.v)?' selected':'')+'>'+esc(o.t)+'</option>'});
+  return h+'</select>';
+}
+function fundTop(){
+  var el=$('fundTop');if(!el)return;
   var b=balances();
   var W=(S.data.Wallets||[]).filter(function(w){return w.id===FUNDWAL})[0];
   var cur=W?b[W.id]:0;
-  var open=W?fundN(W.opening):0;
+  var all=fundAll(),t=fundSums(all);
+  var h='<div style="display:flex;flex-wrap:wrap;gap:8px">';
+  h+=fundTile('رصيد الصندوق دلوقتي',num(cur)+' ج','');
+  h+=fundTile('محصّل من الشقق',num(t.pay)+' ج','var(--in)');
+  h+=fundTile('مصروفات',num(t.exp)+' ج','var(--out)');
+  h+=fundTile('سندات قبض',num(t.vou)+' ج','');
+  h+='</div>';
+  h+='<div style="margin-top:12px;padding:11px;border-radius:12px;background:rgba(62,207,134,.14);border:1px solid rgba(62,207,134,.4)">';
+  h+='<b>تصالُح الصندوق</b>';
+  h+='<div style="margin-top:6px;line-height:1.95">';
+  h+='دفعات سجّلها تطبيق عمارتي للشقق: <b>'+num(t.pay)+' ج</b><br>';
+  h+='ناقص المصروفات (اشتراك أبلكيشن عمارتي 500 ج + كالون باب العمارة 550 ج): <b>'+num(t.exp)+' ج</b><br>';
+  h+='زائد سندات قبض: <b>'+num(t.vou)+' ج</b>';
+  h+='</div>';
+  h+='<div style="margin-top:8px;padding:6px 9px;border-radius:9px;background:var(--chip);border:1px solid var(--line);font-weight:800">'+num(t.pay)+' − '+num(t.exp)+' + '+num(t.vou)+' = '+num(t.pay+t.vou-t.exp)+' ج</div>';
+  h+='<div class="muted" style="font-size:12px;margin-top:8px;line-height:1.9">وده بالظبط رصيد المحفظة في التطبيق ('+num(cur)+' ج). كل جنيه في الصندوق ليه مصدر مسجّل، ومفيش مبلغ مجهول.</div>';
+  var vs=all.filter(function(x){return x.kind==='voucher'});
+  if(vs.length){
+    h+='<div style="margin-top:9px;font-size:12.5px;line-height:1.95">';
+    vs.forEach(function(x){h+='• سند قبض <b>'+esc(x.rec||'')+'</b> — '+esc(x.name)+(x.apt&&x.name.indexOf('شقة')<0?' ('+esc(x.apt)+')':'')+' — <b>'+num(x.amt)+' ج</b> — '+esc(String(x.r.date||''))+'<br>'});
+    h+='</div>';
+  }
+  h+='</div>';
+  el.innerHTML=h;
+}
+function fundChrome(){
+  var box=$('fundBox');if(!box)return;
+  var W=(S.data.Wallets||[]).filter(function(w){return w.id===FUNDWAL})[0];
   var wname=W?W.name:FUNDTAB;
-  var ins=((S.data.Transfers||[]).filter(function(t){return t.to===FUNDWAL})).slice().sort(function(x,y){return String(x.date||'')<String(y.date||'')?1:-1});
-  var outs=((S.data.Transfers||[]).filter(function(t){return t.from===FUNDWAL})).slice();
-  var txs=((S.data.Transactions||[]).filter(function(r){return r.wallet===FUNDWAL})).slice();
+  var all=fundAll(),apts={},mons={};
+  all.forEach(function(x){if(x.apt)apts[x.apt]=1;if(x.kind!=='expense')mons[x.mon]=1});
+  var aptList=Object.keys(apts).sort(function(a,b){return parseInt(a.replace(/[^0-9]/g,''),10)-parseInt(b.replace(/[^0-9]/g,''),10)}).map(function(a){return {v:a,t:a}});
+  var monList=Object.keys(mons).sort().reverse().map(function(m){return {v:m,t:fundMLab(m)}});
   var h='';
   h+='<h3 style="margin-top:0">'+esc(wname)+'</h3>';
-  h+='<div style="font-size:30px;font-weight:800;line-height:1.2">'+num(cur)+' <span style="font-size:16px">'+(W?esc(cc_(W)):'EGP')+'</span></div>';
-  h+='<div class="muted" style="margin:2px 0 14px">ده رصيد المحفظة في التطبيق دلوقتي</div>';
-  h+='<div style="font-weight:800;margin-bottom:4px">إزاي الرصيد ده اتكوّن</div>';
-  h+=fundLine('رصيد افتتاحي للمحفظة','<span style="color:#0a7">'+num(open)+'</span>','اتسجل يوم 7 ديسمبر من عُدّتك إنت');
-  ins.forEach(function(t){
-    var from=byId(S.data.Wallets||[],t.from);
-    var amt=fundN(t.toAmount>0?t.toAmount:t.amount);
-    h+=fundLine('تحويل داخل من '+esc(from?from.name:'—'),'<span style="color:#0a7">+'+num(amt)+'</span>',esc(String(t.date||''))+(t.reason?' — '+esc(String(t.reason).slice(0,300)):''));
-  });
-  outs.forEach(function(t){
-    var to=byId(S.data.Wallets||[],t.to);
-    h+=fundLine('تحويل خارج إلى '+esc(to?to.name:'—'),'<span style="color:#c33">-'+num(fundN(t.amount))+'</span>',esc(String(t.date||'')));
-  });
-  txs.forEach(function(r){
-    h+=fundLine(esc(String(r.note||r.category||'عملية على المحفظة')),num(fundN(r.amount))+' ج',esc(String(r.date||'')));
-  });
-  h+='<div style="margin-top:14px;padding:11px;border-radius:12px;background:rgba(255,193,7,.16)">';
-  h+='<b>حكاية الـ100 ج</b>';
-  h+='<div style="margin-top:6px;line-height:1.9">إنت قلت يوم 9 ديسمبر 8:16 م إن معاك من العمارة <b>2,000 ج</b>.<br>رصيد المحفظة هنا <b>'+num(cur)+' ج</b>.<br>الفرق <b>'+num(2000-cur)+' ج</b> ولسه مش معروف سببه، ومش هخترع سبب. لو الـ100 دي دفعة من حد مش مسجلة، أو فلوس كانت معاك قبل كده، قولّي وأنا أسجلها في نفس اللحظة.</div>';
+  h+='<div id="fundTop"></div>';
+  h+='<div style="margin-top:14px;font-weight:800">فلترة وترتيب</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">';
+  h+='<div style="flex:1 1 44%">'+fundSel('fApt','كل الشقق',aptList,FST.apt)+'</div>';
+  h+='<div style="flex:1 1 44%">'+fundSel('fMon','كل الشهور',monList,FST.mon)+'</div>';
+  h+='<div style="flex:1 1 44%">'+fundSel('fTyp','كل الأنواع',[{v:'payment',t:'دفعة'},{v:'expense',t:'مصروف'},{v:'voucher',t:'سند قبض'}],FST.typ)+'</div>';
+  h+='<div style="flex:1 1 44%">'+fundSel('fSrt','الترتيب: الأحدث أولاً',[{v:'d2',t:'الأقدم أولاً'},{v:'a1',t:'الأكبر مبلغاً'},{v:'a2',t:'الأصغر مبلغاً'}],FST.srt)+'</div>';
+  h+='<div style="flex:1 1 100%"><input id="fQ" type="search" placeholder="ابحث باسم الشقة أو نص الملاحظة" value="'+esc(FST.q)+'"></div>';
   h+='</div>';
-  h+='<div class="muted" style="font-size:12px;margin-top:10px;line-height:1.8">خد بالك: دفعات السجل مش متسجلة كعمليات على المحفظة. المحفظة فيها الرصيد الافتتاحي + التحويلات بس.</div>';
+  h+='<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="fClr" class="fbtn" style="flex:1">مسح الفلتر</button></div>';
   box.innerHTML=h;
-  var L=$('fundList');if(!L)return;
-  var rows=fundRows().sort(function(a,b){var x=String(a.date||''),y=String(b.date||'');return x<y?1:x>y?-1:0});
-  if(!rows.length){L.innerHTML='<div class="empty">مفيش دفعات مسجلة في '+esc(FUNDTAB)+'</div>';return}
-  var h2='',lastM='',mtot=0,gtot=0;
-  rows.forEach(function(r){
-    var m=fundML(r.date),amt=fundN(r.amount);
-    if(m!==lastM){if(lastM)h2+=fundFoot(lastM,mtot);lastM=m;mtot=0;h2+='<div style="margin:14px 0 6px;font-weight:800">'+esc(m)+'</div>'}
-    mtot+=amt;gtot+=amt;
-    var wn=byId(S.data.Wallets||[],r.wallet);
-    h2+='<div style="padding:10px;border-radius:12px;background:#f6f6f6;margin-bottom:8px">';
-    h2+='<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.person||'(بدون اسم)')+'</b><b>'+num(amt)+' ج</b></div>';
-    h2+='<div class="muted" style="font-size:12px;margin-top:4px">'+esc(String(r.date||''))+' • '+(wn?esc(wn.name):'بدون محفظة')+'</div>';
-    h2+=(r.note?'<div style="white-space:pre-wrap;margin-top:6px">'+esc(r.note)+'</div>':'<div class="muted" style="font-size:12px;margin-top:6px">مفيش ملاحظة</div>');
-    h2+='</div>';
-  });
-  if(lastM)h2+=fundFoot(lastM,mtot);
-  h2+='<div style="margin-top:12px;display:flex;justify-content:space-between;font-weight:800"><span>إجمالي كل الدفعات ('+rows.length+' دفعة)</span><span>'+num(gtot)+' ج</span></div>';
-  L.innerHTML=h2;
 }
+function fundBind(){
+  var on=function(id,ev,fn){var e=$(id);if(e)e.addEventListener(ev,fn)};
+  on('fApt','change',function(e){FST.apt=e.target.value;fundListRender()});
+  on('fMon','change',function(e){FST.mon=e.target.value;fundListRender()});
+  on('fTyp','change',function(e){FST.typ=e.target.value;fundListRender()});
+  on('fSrt','change',function(e){FST.srt=e.target.value;fundListRender()});
+  on('fQ','input',function(e){FST.q=e.target.value;fundListRender()});
+  on('fClr','click',function(){FST.apt='';FST.mon='';FST.typ='';FST.q='';FST.srt='';FST.built=0;fundRender()});
+}
+function fundStmt(apt){
+  var all=fundAll(),mine=all.filter(function(x){return x.apt===apt});
+  var pays=mine.filter(function(x){return x.kind==='payment'});
+  var vs=mine.filter(function(x){return x.kind==='voucher'});
+  var months={};pays.forEach(function(x){months[x.mon]=(months[x.mon]||0)+x.amt});
+  var mlist=Object.keys(months).sort();
+  var paid=0;pays.forEach(function(x){paid+=x.amt});
+  var vt=0;vs.forEach(function(x){vt+=x.amt});
+  var gmon={};all.forEach(function(x){if(x.kind!=='expense')gmon[x.mon]=1});
+  var gcount=Object.keys(gmon).length||mlist.length;
+  var due=FUND_DUE*gcount;
+  var nm='';mine.forEach(function(x){if(nm)return;var q=x.name||'';if(q.indexOf('شقة')<0&&q.indexOf('تسوية')<0&&q.indexOf('صندوق')<0)nm=q});
+  return {apt:apt,name:nm,months:mlist,monthAmt:months,paid:paid,vs:vs,vou:vt,total:paid+vt,due:due,gcount:gcount,diff:paid+vt-due};
+}
+function fundStmtTxt(s){
+  var t='كشف صندوق عمارة 1122 — '+s.apt+(s.name?' ('+s.name+')':'')+'\n';
+  s.months.forEach(function(m){t+='• '+fundMLab(m)+': '+num(s.monthAmt[m])+' ج\n'});
+  s.vs.forEach(function(x){t+='• سند قبض '+(x.rec||'')+' بتاريخ '+String(x.r.date||'')+': '+num(x.amt)+' ج\n'});
+  t+='الإجمالي المدفوع: '+num(s.total)+' ج\n';
+  t+='الاشتراك '+num(FUND_DUE)+' ج × '+s.gcount+' شهور = '+num(s.due)+' ج\n';
+  t+='الفرق: '+(s.diff>0?'+':'')+num(s.diff)+' ج';
+  return t;
+}
+function fundCopyTxt(txt){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt);return true}}catch(e){}
+  try{var ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);return !!ok}catch(e){return false}
+}
+function fundCopy(apt){
+  var s=fundStmt(apt),ok=fundCopyTxt(fundStmtTxt(s)),b=$('fcopy');
+  if(b){b.textContent=ok?'اتنسخ ✓':'مقدرتش أنسخ';setTimeout(function(){var c=$('fcopy');if(c)c.textContent='انسخ كشف الشقة (واتساب)'},1700)}
+}
+function fundStmtHtml(apt){
+  var s=fundStmt(apt);
+  var h='<div style="margin-bottom:12px;padding:11px;border-radius:12px;background:rgba(62,207,134,.12);border:1px solid rgba(62,207,134,.4)">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>كشف '+esc(s.apt)+'</b>'+(s.name?'<span class="muted" style="font-size:12px">'+esc(s.name)+'</span>':'')+'</div>';
+  h+='<div style="margin-top:8px;font-size:13px;line-height:1.95">';
+  if(s.months.length){s.months.forEach(function(m){h+='• '+esc(fundMLab(m))+': <b>'+num(s.monthAmt[m])+' ج</b><br>'})}
+  else h+='<span class="muted">مفيش دفعات مسجلة للشقة دي</span>';
+  s.vs.forEach(function(x){h+='• سند قبض '+esc(x.rec||'')+' ('+esc(String(x.r.date||''))+'): <b>'+num(x.amt)+' ج</b><br>'});
+  h+='</div>';
+  h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">'+fundChip('مدفوع '+num(s.total)+' ج','flat')+fundChip('المفروض '+num(s.due)+' ج','flat')+fundChip('الفرق '+(s.diff>0?'+':'')+num(s.diff)+' ج',s.diff<0?'expense':'voucher')+'</div>';
+  h+='<div class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.85">الاشتراك 50 ج في الشهر. الفرق الموجب معناه إن فيه مبلغ مسجّل زيادة (سند قبض أو فرق شهر أكتوبر اللي اتسجل 100 ج)، والسالب معناه شهر ناقص.</div>';
+  h+='<button type="button" id="fcopy" class="fbtn" style="width:100%;margin-top:9px" onclick="fundCopy(\''+esc(apt)+'\')">انسخ كشف الشقة (واتساب)</button>';
+  h+='</div>';
+  return h;
+}
+function fundCard(x){
+  var r=x.r,id=String(r.id||''),op=!!FST.open[id],k=x.kind;
+  var col=k==='expense'?'var(--out)':'var(--in)',sign=k==='expense'?'−':'+';
+  if(k==='voucher'){col='var(--text)';sign='+'}
+  var h='<div class="fcard" style="padding:10px 11px">';
+  h+='<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">';
+  h+='<div style="min-width:0"><div style="font-weight:800;font-size:14px">'+esc(x.name)+'</div>';
+  h+='<div class="muted" style="font-size:11.5px;margin-top:3px">'+esc(String(r.date||''))+' • '+esc(fundMLab(x.mon))+(x.rec?' • '+esc(x.rec):'')+'</div></div>';
+  h+='<div style="text-align:left;white-space:nowrap"><div style="font-weight:800;font-size:15px;color:'+col+'">'+sign+num(x.amt)+' ج</div>';
+  h+='<div style="margin-top:5px">'+fundChip(fundKindLab(k),k)+'</div></div>';
+  h+='</div>';
+  if(r.note){
+    h+='<button type="button" id="fb-'+id+'" class="fbtn fmore" style="margin-top:8px" onclick="fundTog(\''+id+'\')">'+(op?'إخفاء التفاصيل':'التفاصيل')+'</button>';
+    h+='<div id="fn-'+id+'" class="fnote" style="display:'+(op?'block':'none')+';margin-top:8px">'+esc(String(r.note))+'</div>';
+  } else {
+    h+='<div class="muted" style="font-size:11.5px;margin-top:6px">مفيش ملاحظة</div>';
+  }
+  return h+'</div>';
+}
+function fundTog(id){
+  FST.open[id]=!FST.open[id];
+  var el=document.getElementById('fn-'+id),b=document.getElementById('fb-'+id);
+  if(el)el.style.display=FST.open[id]?'block':'none';
+  if(b)b.textContent=FST.open[id]?'إخفاء التفاصيل':'التفاصيل';
+}
+function fundListRender(){
+  var L=$('fundList');if(!L)return;
+  var list=fundPick(),t=fundSums(list),h='';
+  if(FST.apt)h+=fundStmtHtml(FST.apt);
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px">';
+  h+=fundChip('حركات: '+num(t.n),'flat');
+  h+=fundChip('دفعات: '+num(t.pay)+' ج','payment');
+  if(t.vou)h+=fundChip('سندات: '+num(t.vou)+' ج','voucher');
+  if(t.exp)h+=fundChip('مصروفات: '+num(t.exp)+' ج','expense');
+  h+=fundChip('الصافي: '+num(t.net)+' ج','flat');
+  h+='</div>';
+  var groups={},order=[];
+  list.forEach(function(x){if(!groups[x.mon]){groups[x.mon]=[];order.push(x.mon)}groups[x.mon].push(x)});
+  order.sort(function(a,b){return String(b).localeCompare(String(a))});
+  if(!order.length)h+='<div class="empty" style="margin-top:10px">مفيش حركات مطابقة للفلتر</div>';
+  order.forEach(function(m){
+    var g=groups[m],gt=0;g.forEach(function(x){gt+=x.amt});
+    h+='<div style="margin:14px 0 7px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--line);padding-bottom:5px"><b style="font-size:13.5px">'+esc(fundMLab(m))+'</b><span style="font-weight:800;font-size:13px">'+num(gt)+' ج <span class="muted" style="font-size:11px;font-weight:400">('+g.length+' حركة)</span></span></div>';
+    g.forEach(function(x){h+=fundCard(x)});
+  });
+  h+='<div style="margin-top:12px;padding-top:10px;border-top:2px solid var(--line);display:flex;justify-content:space-between;font-weight:800"><span>إجمالي المعروض ('+num(t.n)+' حركة)</span><span>'+num(t.net)+' ج</span></div>';
+  L.innerHTML=h;
+}
+function fundRender(){
+  var box=$('fundBox');if(!box)return;
+  fundCss();
+  var sig=fundAll().map(function(x){return x.apt+'|'+x.mon}).join(',');
+  if(sig!==FST.sig){FST.sig=sig;FST.built=0}
+  if(!FST.built){fundChrome();FST.built=1;fundBind()}
+  fundTop();
+  fundListRender();
+}
+
 if($('fundReload'))$('fundReload').onclick=function(){var r=load();if(r&&r.then)r.then(function(){fundRender()});setTimeout(fundRender,1800)};
 function sgRows(){return ((S.data&&S.data['سجل'])||[]).slice()}
 function sgRender(){
