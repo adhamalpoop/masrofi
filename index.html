@@ -339,7 +339,7 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
       <button class="sec" id="pick" type="button">اختار من جهات الاتصال</button>
     </div></div>
     <label>ملاحظة</label>
-    <textarea id="note" rows="2" placeholder="اكتب ملاحظتك هنا (اختياري)" style="min-height:64px;resize:vertical;line-height:1.6"></textarea>
+    <textarea id="note" rows="4" placeholder="اكتب ملاحظتك هنا بالتفصيل (اختياري)" style="min-height:120px;resize:vertical;line-height:1.6"></textarea>
     <label>مرفق (صورة فاتورة أو PDF)</label>
     <input id="file" type="file" accept="image/*,application/pdf">
     <div class="savebar"><button id="save">حفظ</button><button id="saveMore" class="sec" type="button">حفظ وإضافة تانية</button></div>
@@ -421,7 +421,7 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
     </div>
     <div class="wksum" id="wkiCalc"></div>
     <label>تقييم الشغل</label><select id="wkiRate"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
-    <label>ملاحظة</label><input id="wkiNote" autocomplete="off">
+    <label>ملاحظة</label><textarea id="wkiNote" rows="3" placeholder="اكتب بالتفصيل" style="min-height:90px;resize:vertical;line-height:1.6"></textarea>
     <label>مرفق (صورة فاتورة أو PDF)</label><input id="wkiFile" type="file" accept="image/*,application/pdf">
     <button type="button" id="wkiSave">حفظ الفاتورة</button>
   </div>
@@ -438,7 +438,7 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
       <div><label>الطريقة</label><select id="wkcMethod"></select></div>
       <div><label>المرجع</label><input id="wkcRef" autocomplete="off"></div>
     </div>
-    <label>ملاحظة</label><input id="wkcNote" autocomplete="off">
+    <label>ملاحظة</label><textarea id="wkcNote" rows="3" placeholder="اكتب بالتفصيل" style="min-height:90px;resize:vertical;line-height:1.6"></textarea>
     <label>مرفق (صورة فاتورة أو PDF)</label><input id="wkcFile" type="file" accept="image/*,application/pdf">
     <div class="wksum" id="wkcCalc"></div>
     <button type="button" id="wkcSave">حفظ التحصيل</button>
@@ -516,7 +516,7 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
   <label>المبلغ (يخرج من المحفظة الأولى) <b id="teCurA">EGP</b></label><input id="teAmt" type="number" inputmode="decimal">
   <div id="teAmt2Wrap" class="hide"><label>المبلغ اللي يوصل (بعملة المحفظة التانية) <b id="teCurB">EGP</b></label><input id="teAmt2" type="number" inputmode="decimal"></div>
   <div class="two"><div><label>التاريخ</label><input id="teDate" type="date"></div><div><label>الوقت</label><input id="teTime" type="time"></div></div>
-  <label>السبب</label><input id="teReason">
+  <label>السبب</label><textarea id="teReason" rows="3" placeholder="اكتب بالتفصيل" style="min-height:90px;resize:vertical;line-height:1.6"></textarea>
   <button type="button" id="teSave">حفظ التعديل</button>
   <button type="button" class="del" id="teDel" style="margin-top:8px;width:100%">حذف التحويل (للسلة)</button></div></div>
 
@@ -574,7 +574,7 @@ i.bi{background:linear-gradient(to top,#12a05a,#4be19a)}i.bo{background:linear-g
       <div><label>التاريخ</label><input id="tdate" type="date"></div>
       <div><label>الوقت</label><input id="ttime" type="time"></div>
     </div>
-    <label>السبب</label><input id="treason">
+    <label>السبب</label><textarea id="treason" rows="3" placeholder="اكتب بالتفصيل" style="min-height:90px;resize:vertical;line-height:1.6"></textarea>
     <button id="addTransfer">تنفيذ التحويل</button>
   </details>
   <div class="card"><h3>المحافظ والأرصدة</h3><div id="wallets"></div></div>
@@ -1858,7 +1858,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-08c';
+var FE_VER='2026-12-08d';
 var SGEDIT=null;
 function sgRows(){return ((S.data&&S.data['سجل'])||[]).slice()}
 function sgRender(){
