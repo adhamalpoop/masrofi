@@ -1899,7 +1899,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-18a';
+var FE_VER='2026-12-18b';
 var SGEDIT=null;
 var FUNDTAB='صندوق عمارة 1122';
 var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
@@ -2000,8 +2000,8 @@ function fundTop(){
   }
   if(FUND_R1450){
     h+='<div style="margin-top:10px;padding:9px 10px;border-radius:10px;background:var(--chip);border:1px solid var(--line);font-size:12.5px;line-height:1.9">';
-    h+='<b>إيصال إنستاباي 1,450 ج — ماجد رمضان السيد الليثي الحامولي — 07 ديسمبر 2026 10:26 ص — مرجع 762065487512</b><br>';
-    h+='الإيصال ده مش عملية واحدة، هو تحصيل كاش جمعه ماجد وحوّله مرة واحدة، وبيفسّر: سعد شقة 10 ديسمبر 50 ج + سامح شقة 17 ديسمبر 50 ج + سند قبض REC-959349 بـ100 ج + ماجد شقة 4 ديسمبر 50 ج + 1,200 ج باقي دفعات أكتوبر ونوفمبر المسجلة في الصندوق. ومجموعهم 1,450 ج بالظبط.';
+    h+='<b>إيصال إنستاباي 1,450 ج — أحد السكان — 07 ديسمبر 2026 10:26 ص — مرجع 762065487512</b><br>';
+    h+='الإيصال ده مش عملية واحدة، هو تحصيل كاش جمعه أحد السكان وحوّله مرة واحدة، وبيفسّر: شقة 10 ديسمبر 50 ج + شقة 17 ديسمبر 50 ج + سند قبض REC-959349 بـ100 ج + شقة 4 ديسمبر 50 ج + 1,200 ج باقي دفعات أكتوبر ونوفمبر المسجلة في الصندوق. ومجموعهم 1,450 ج بالظبط.';
     h+='<div style="margin-top:7px"><a href="'+fundFileUrl(FUND_R1450)+'" target="_blank" rel="noopener" style="display:inline-block;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:11.5px;font-weight:700;text-decoration:none">📎 فتح إيصال الـ1,450</a></div>';
     h+='</div>';
   }
@@ -3521,3 +3521,4 @@ setTimeout(function(){
 </script>
 </body>
 </html>
+
