@@ -1899,7 +1899,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-18b';
+var FE_VER='2026-12-20a';
 var SGEDIT=null;
 var FUNDTAB='صندوق عمارة 1122';
 var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
@@ -1934,7 +1934,11 @@ function fundExpLab(r){
   var i=n.indexOf(' في ');if(i>12)n=n.slice(0,i);
   return n.length>46?n.slice(0,46)+'…':n;
 }
-function fundAll(){return ((S.data&&S.data.Transactions)||[]).filter(function(r){return r.wallet===FUNDWAL}).map(function(r){var k=fundKind(r);return {r:r,apt:fundApt(r),mon:fundMonth(r),kind:k,amt:fundN(r.amount),name:(k==='expense'?fundExpLab(r):fundName(r)),rec:fundRec(r)}})}
+function fundTrRow(t){return {id:'tr-'+String(t.id||''),date:String(t.date||''),time:String(t.time||''),type:'transfer',amount:fundN(t.amount),category:'',note:String(t.reason||''),person:'',phone:'',wallet:FUNDWAL,created:String(t.created||''),file:'',subcategory:'',nature:'',calc:''}}
+function fundAll(){var a=((S.data&&S.data.Transactions)||[]).filter(function(r){return r.wallet===FUNDWAL}).map(function(r){var k=fundKind(r);return {r:r,apt:fundApt(r),mon:fundMonth(r),kind:k,amt:fundN(r.amount),name:(k==='expense'?fundExpLab(r):fundName(r)),rec:fundRec(r)}});
+var tr=((S.data&&S.data.Transfers)||[]).filter(function(t){return t&&t.to===FUNDWAL});
+tr.forEach(function(t){var r=fundTrRow(t),ap=fundApt(r),mo=fundMonth(r);if(!ap||!mo)return;a.push({r:r,apt:ap,mon:mo,kind:'payment',amt:fundN(t.amount),name:ap,rec:''})});
+return a}
 function fundSums(list){var o={n:list.length,pay:0,exp:0,vou:0};list.forEach(function(x){if(x.kind==='expense')o.exp+=x.amt;else if(x.kind==='voucher')o.vou+=x.amt;else o.pay+=x.amt});o.net=o.pay+o.vou-o.exp;return o}
 function fundPick(){
   var q=String(FST.q||'').trim().toLowerCase();
