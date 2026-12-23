@@ -1899,7 +1899,7 @@ function renderTrash(){
     return '<div class="row"><div class="mid"><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><div class="amt">'+num(d.amount||0)+'</div><button class="sm" data-trr="'+esc(x.id)+'">استرجاع</button><button class="sm del" data-trd="'+esc(x.id)+'">حذف نهائي</button></div>'}).join(''):'<div class="empty">السلة فاضية</div>';
 }
 var _r0=render;render=function(){obSync();_r0();renderTrash();renderDrill();obUi();renderDash()};
-var FE_VER='2026-12-20a';
+var FE_VER='2026-12-23a';
 var SGEDIT=null;
 var FUNDTAB='صندوق عمارة 1122';
 var FUNDWAL='db209e41-abe6-45fa-8d72-d5793e58ffb3';
@@ -1911,7 +1911,6 @@ function fundLine(a,b,c){return '<div style="padding:8px 0;border-bottom:1px das
 function fundFoot(m,t){return '<div style="text-align:left;font-weight:800;font-size:13px;margin:2px 0 8px">إجمالي '+esc(m)+': '+num(t)+' ج</div>'}
 var FST={apt:'',mon:'',typ:'',q:'',srt:'',open:{},built:0};
 var FUND_DUE=50;
-var FUND_R1450='1ldHuWjb-_KLSVIb9nht3xPno8UmHkvyo';
 function fundV(r){return /REC-\d+/.test(String(r.note||''))}
 function fundBase(r){var n=String(r.note||''),i=n.indexOf('إيصال إنستاباي');return i>=0?n.slice(0,i):n}
 function fundStl(r){return /مش مسجل في ملف عمارتي/.test(String(r.note||''))}function fundRec(r){var m=/REC-(\d+)/.exec(fundBase(r));return m?'REC-'+m[1]:''}
@@ -2000,13 +1999,6 @@ function fundTop(){
   if(vs.length){
     h+='<div style="margin-top:9px;font-size:12.5px;line-height:1.95">';
     vs.forEach(function(x){h+='• سند قبض <b>'+esc(x.rec||'')+'</b> — '+esc(x.name)+(x.apt&&x.name.indexOf('شقة')<0?' ('+esc(x.apt)+')':'')+' — <b>'+num(x.amt)+' ج</b> — '+esc(String(x.r.date||''))+'<br>'});
-    h+='</div>';
-  }
-  if(FUND_R1450){
-    h+='<div style="margin-top:10px;padding:9px 10px;border-radius:10px;background:var(--chip);border:1px solid var(--line);font-size:12.5px;line-height:1.9">';
-    h+='<b>إيصال إنستاباي 1,450 ج — أحد السكان — 07 ديسمبر 2026 10:26 ص — مرجع 762065487512</b><br>';
-    h+='الإيصال ده مش عملية واحدة، هو تحصيل كاش جمعه أحد السكان وحوّله مرة واحدة، وبيفسّر: شقة 10 ديسمبر 50 ج + شقة 17 ديسمبر 50 ج + سند قبض REC-959349 بـ100 ج + شقة 4 ديسمبر 50 ج + 1,200 ج باقي دفعات أكتوبر ونوفمبر المسجلة في الصندوق. ومجموعهم 1,450 ج بالظبط.';
-    h+='<div style="margin-top:7px"><a href="'+fundFileUrl(FUND_R1450)+'" target="_blank" rel="noopener" style="display:inline-block;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:11.5px;font-weight:700;text-decoration:none">📎 فتح إيصال الـ1,450</a></div>';
     h+='</div>';
   }
   h+='</div>';
@@ -3129,23 +3121,8 @@ document.addEventListener('click',function(e){
 /* ---------- 3) قوائم الفلاتر المحفوظة ---------- */
 var PREKEY='presets_v2';
 function presDefaults(){
-  function C(m){return {m:m,s:''}}
-  function S(m,arr){return arr.map(function(s){return {m:m,s:s}})}
-  return [
-    {id:'d1',name:'تصفية المصاريف اليومية',kind:'expense',
-     cats:[C('المواصلات'),C('الغذاء'),C('مكيفات'),C('خروجات'),C('الترفيه'),C('الحلاقة'),C('ونس')]
-       .concat(S('الأسرة',['حاجات للبيت','ليلي']))
-       .concat(S('الصحة',['الأدوية','العناية الشخصية']))
-       .concat(S('مصاريف أهل مصر',['مواصلات','أكل ومشروبات']))
-       .concat(S('التسوق',['ملابس','أحذية','اكسسوارات','أدوات'])),
-     min:null,max:1000,orMin:null,orNot:[]},
-    {id:'d2',name:'أجهزة ومستلزمات',kind:'expense',
-     cats:[C('Devices')].concat(S('التسوق',['الكترونيات','تسوق اونلاين'])).concat([C('صيانة وتصليح')]).concat(S('الأسرة',['الصيانة المنزلية'])),
-     min:null,max:null,orMin:1000,orNot:[C('إستثمار')]},
-    {id:'d3',name:'الاستثمار والتعلم',kind:'expense',
-     cats:[C('إستثمار')].concat(S('التعليم',['الدورات التدريبية'])),
-     min:null,max:null,orMin:null,orNot:[]}
-  ];
+  /* 2026-12-23: shipped defaults removed (carried real category names). Saved presets on the device are unaffected. */
+  return [];
 }
 var PRES=null;
 function presLoad(){
